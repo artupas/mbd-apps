@@ -1,0 +1,236 @@
+import React from 'react';
+import { Head, router } from '@inertiajs/react';
+import { CalendarDays, MapPin, Phone } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn, formatDateId } from '@/lib/utils';
+
+interface PublicAgeGroup {
+    id: number;
+    name: string;
+    min_age: number;
+    max_age: number;
+}
+
+interface RoutineSchedule {
+    id: number;
+    day_name: string;
+    start_time: string;
+    end_time: string | null;
+    location: string;
+}
+
+interface PublicSession {
+    id: number;
+    session_date: string;
+    day_name: string;
+    start_time: string;
+    end_time: string | null;
+    location: string;
+    regular_location: string;
+    status: 'scheduled' | 'holiday' | 'relocated';
+    notes: string | null;
+}
+
+interface PublicScheduleProps {
+    ageGroups: PublicAgeGroup[];
+    selectedKuId: number | null;
+    routineSchedules: RoutineSchedule[];
+    sessions: PublicSession[];
+    adminContact: {
+        name: string;
+        phone: string;
+    } | null;
+}
+
+export default function PublicSchedule({
+    ageGroups,
+    selectedKuId,
+    routineSchedules,
+    sessions,
+    adminContact,
+}: PublicScheduleProps) {
+    const selectKu = (kuId: number) => {
+        router.get('/jadwal', { ku: kuId }, { preserveScroll: true });
+    };
+
+    const selectedKu = ageGroups.find((ag) => ag.id === selectedKuId);
+
+    const statusBadge = (status: PublicSession['status']) => {
+        if (status === 'holiday') {
+            return <Badge variant="danger">Libur</Badge>;
+        }
+        if (status === 'relocated') {
+            return <Badge variant="warning">Pindah Tempat</Badge>;
+        }
+        return <Badge variant="success">Sesuai Jadwal</Badge>;
+    };
+
+    return (
+        <div className="min-h-screen bg-[#FAF9F6] text-[#14213D]">
+            <Head title="Jadwal Latihan Basket" />
+
+            <header className="border-b border-slate-200 bg-[#14213D] text-white">
+                <div className="mx-auto max-w-2xl px-4 py-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-orange-300">
+                        MBD Basket
+                    </p>
+                    <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                        Jadwal Latihan & Lokasi
+                    </h1>
+                    <p className="mt-1 text-sm text-slate-200">
+                        Informasi jadwal resmi untuk orang tua dan wali siswa.
+                    </p>
+                </div>
+            </header>
+
+            <main className="mx-auto max-w-2xl space-y-5 px-4 py-5">
+                {/* KU Selector */}
+                <section aria-label="Pilih Kelompok Umur">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Pilih Kelompok Umur
+                    </p>
+                    {ageGroups.length === 0 ? (
+                        <Card>
+                            <CardContent className="p-4 text-sm text-slate-600">
+                                Belum ada kelompok umur aktif yang tersedia.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            {ageGroups.map((ag) => {
+                                const active = ag.id === selectedKuId;
+                                return (
+                                    <button
+                                        key={ag.id}
+                                        type="button"
+                                        onClick={() => selectKu(ag.id)}
+                                        className={cn(
+                                            'min-h-[44px] rounded-md border px-4 py-2 text-sm font-semibold transition-colors',
+                                            active
+                                                ? 'border-[#C2410C] bg-[#C2410C] text-white'
+                                                : 'border-slate-300 bg-white text-[#14213D] hover:bg-slate-50',
+                                        )}
+                                    >
+                                        {ag.name}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                {/* Admin Contact */}
+                {adminContact && (
+                    <Card className="border-slate-200 bg-white">
+                        <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                            <div className="flex items-start gap-3">
+                                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+                                <div>
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                        Kontak Admin Jadwal
+                                    </p>
+                                    <p className="text-sm font-semibold text-[#14213D]">{adminContact.name}</p>
+                                    <p className="text-sm text-slate-700 tabular-nums">{adminContact.phone}</p>
+                                </div>
+                            </div>
+                            <a
+                                href={`tel:${adminContact.phone.replace(/\s+/g, '')}`}
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#14213D] hover:bg-slate-50"
+                            >
+                                Hubungi Admin
+                            </a>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Upcoming dated sessions */}
+                <section aria-label="Jadwal Sesi 14 Hari Mendatang" className="space-y-3">
+                    <h2 className="text-base font-bold text-[#14213D]">
+                        Sesi Mendatang {selectedKu ? `(${selectedKu.name})` : ''}
+                    </h2>
+
+                    {sessions.length === 0 ? (
+                        <Card>
+                            <CardContent className="p-5 text-sm text-slate-600">
+                                Belum ada sesi latihan terjadwal untuk 14 hari ke depan.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="space-y-3">
+                            {sessions.map((session) => (
+                                <Card
+                                    key={session.id}
+                                    className={cn(
+                                        session.status === 'holiday' && 'border-red-200 bg-red-50/40',
+                                        session.status === 'relocated' && 'border-amber-300 bg-amber-50/40',
+                                    )}
+                                >
+                                    <CardContent className="space-y-2 p-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2 font-semibold text-[#14213D]">
+                                                <CalendarDays className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                                <span>
+                                                    {session.day_name}, {formatDateId(session.session_date)}
+                                                </span>
+                                            </div>
+                                            {statusBadge(session.status)}
+                                        </div>
+
+                                        <p className="text-sm font-medium text-slate-800 tabular-nums">
+                                            Jam: {session.start_time}
+                                            {session.end_time ? ` - ${session.end_time} WIB` : ' WIB'}
+                                        </p>
+
+                                        {session.status !== 'holiday' && (
+                                            <div className="flex items-start gap-2 text-sm text-slate-700">
+                                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C2410C]" aria-hidden="true" />
+                                                <div>
+                                                    <p className="font-medium text-[#14213D]">{session.location}</p>
+                                                    {session.status === 'relocated' && (
+                                                        <p className="text-xs text-slate-600">
+                                                            Lokasi rutin: {session.regular_location}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {session.notes && (
+                                            <p className="rounded bg-white/80 px-2.5 py-1.5 text-xs text-slate-700">
+                                                Catatan: {session.notes}
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* Routine schedule reference */}
+                {routineSchedules.length > 0 && (
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm">Jadwal Rutin Mingguan</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            {routineSchedules.map((sch) => (
+                                <div
+                                    key={sch.id}
+                                    className="flex flex-col justify-between gap-1 border-t border-slate-100 pt-2 text-sm first:border-t-0 first:pt-0 sm:flex-row sm:items-center"
+                                >
+                                    <span className="font-medium text-[#14213D]">
+                                        Setiap {sch.day_name}, {sch.start_time}
+                                        {sch.end_time ? ` - ${sch.end_time}` : ''}
+                                    </span>
+                                    <span className="text-slate-600">{sch.location}</span>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
+            </main>
+        </div>
+    );
+}
