@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, router } from '@inertiajs/react';
-import { CalendarDays, MapPin, Phone } from 'lucide-react';
+import { CalendarDays, Check, MapPin, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn, formatDateId } from '@/lib/utils';
@@ -87,8 +87,8 @@ export default function PublicSchedule({
             <main className="mx-auto max-w-2xl space-y-5 px-4 py-5">
                 {/* KU Selector */}
                 <section aria-label="Pilih Kelompok Umur">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                        Pilih Kelompok Umur
+                    <p className="mb-2 text-sm font-semibold text-slate-600">
+                        Pilih kelompok umur
                     </p>
                     {ageGroups.length === 0 ? (
                         <Card>
@@ -104,14 +104,16 @@ export default function PublicSchedule({
                                     <button
                                         key={ag.id}
                                         type="button"
+                                        aria-pressed={active}
                                         onClick={() => selectKu(ag.id)}
                                         className={cn(
-                                            'min-h-[44px] rounded-md border px-4 py-2 text-sm font-semibold transition-colors',
+                                            'inline-flex items-center gap-2 min-h-[44px] rounded-md border px-4 py-2 text-sm font-semibold transition-colors',
                                             active
                                                 ? 'border-[#C2410C] bg-[#C2410C] text-white'
                                                 : 'border-slate-300 bg-white text-[#14213D] hover:bg-slate-50',
                                         )}
                                     >
+                                        {active && <Check className="h-4 w-4" aria-hidden="true" />}
                                         {ag.name}
                                     </button>
                                 );
@@ -119,30 +121,6 @@ export default function PublicSchedule({
                         </div>
                     )}
                 </section>
-
-                {/* Admin Contact */}
-                {adminContact && (
-                    <Card className="border-slate-200 bg-white">
-                        <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
-                            <div className="flex items-start gap-3">
-                                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
-                                <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                        Kontak Admin Jadwal
-                                    </p>
-                                    <p className="text-sm font-semibold text-[#14213D]">{adminContact.name}</p>
-                                    <p className="text-sm text-slate-700 tabular-nums">{adminContact.phone}</p>
-                                </div>
-                            </div>
-                            <a
-                                href={`tel:${adminContact.phone.replace(/\s+/g, '')}`}
-                                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#14213D] hover:bg-slate-50"
-                            >
-                                Hubungi Admin
-                            </a>
-                        </CardContent>
-                    </Card>
-                )}
 
                 {/* Upcoming dated sessions */}
                 <section aria-label="Jadwal Sesi 14 Hari Mendatang" className="space-y-3">
@@ -158,7 +136,7 @@ export default function PublicSchedule({
                         </Card>
                     ) : (
                         <div className="space-y-3">
-                            {sessions.map((session) => (
+                            {sessions.map((session, index) => (
                                 <Card
                                     key={session.id}
                                     className={cn(
@@ -177,8 +155,8 @@ export default function PublicSchedule({
                                             {statusBadge(session.status)}
                                         </div>
 
-                                        <p className="text-sm font-medium text-slate-800 tabular-nums">
-                                            Jam: {session.start_time}
+                                        <p className={cn("font-semibold tabular-nums text-primary", index === 0 ? "text-3xl tracking-tight" : "text-lg")}>
+                                            {session.start_time}
                                             {session.end_time ? ` - ${session.end_time} WIB` : ' WIB'}
                                         </p>
 
@@ -230,6 +208,30 @@ export default function PublicSchedule({
                         </CardContent>
                     </Card>
                 )}
+                {/* Admin Contact */}
+                {adminContact && (
+                    <Card className="border-slate-200 bg-white">
+                        <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                            <div className="flex items-start gap-3">
+                                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+                                <div>
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                        Kontak Admin Jadwal
+                                    </p>
+                                    <p className="text-sm font-semibold text-[#14213D]">{adminContact.name}</p>
+                                    <p className="text-sm text-slate-700 tabular-nums">{adminContact.phone}</p>
+                                </div>
+                            </div>
+                            <a
+                                href={`tel:${adminContact.phone.replace(/\s+/g, '')}`}
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#14213D] hover:bg-slate-50"
+                            >
+                                Hubungi Admin
+                            </a>
+                        </CardContent>
+                    </Card>
+                )}
+
             </main>
         </div>
     );

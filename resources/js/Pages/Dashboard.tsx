@@ -34,13 +34,16 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
     const isAdmin = auth.user?.role === 'admin';
     const [copied, setCopied] = useState(false);
 
+    const [manualCopy, setManualCopy] = useState(false);
+
     const copyPublicLink = async () => {
         try {
             await navigator.clipboard.writeText(publicScheduleUrl);
+            setManualCopy(false);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // Ignore clipboard errors in restricted contexts
+            setManualCopy(true);
         }
     };
 
@@ -49,6 +52,68 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
         if (status === 'relocated') return <Badge variant="warning">Pindah Tempat</Badge>;
         return <Badge variant="success">Terjadwal</Badge>;
     };
+
+    const summaryCards = (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card>
+                <CardHeader className="pb-2">
+                    <CardDescription>Siswa Aktif</CardDescription>
+                    <CardTitle className="text-2xl tabular-nums">{summary.active_students}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Link href="/students" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Lihat daftar siswa</span>
+                    </Link>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className="pb-2">
+                    <CardDescription>Kelompok Umur Aktif</CardDescription>
+                    <CardTitle className="text-2xl tabular-nums">{summary.active_kus}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Link href="/schedules" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
+                        <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Kelola jadwal kelas</span>
+                    </Link>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className="pb-2">
+                    <CardDescription>Tautan Jadwal Orang Tua</CardDescription>
+                    <CardTitle className="truncate text-sm font-medium text-slate-700">
+                        {publicScheduleUrl}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Button type="button" variant="outline" size="sm" onClick={copyPublicLink}>
+                        {copied ? (
+                            <>
+                                <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                                <span>Tersalin</span>
+                            </>
+                        ) : (
+                            <>
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Salin tautan jadwal</span>
+                            </>
+                        )}
+                    </Button>
+                    {manualCopy && (
+                        <label className="mt-3 block text-sm">
+                            Salin tautan jadwal secara manual
+                            <input autoFocus readOnly value={publicScheduleUrl}
+                                onFocus={(event) => event.currentTarget.select()}
+                                className="mt-1 w-full rounded-md border px-3 py-2" />
+                        </label>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
 
     return (
         <AppLayout
@@ -77,57 +142,7 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
             <Head title="Beranda" />
 
             <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardDescription>Siswa Aktif</CardDescription>
-                            <CardTitle className="text-2xl tabular-nums">{summary.active_students}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Link href="/students" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
-                                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Lihat daftar siswa</span>
-                            </Link>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardDescription>Kelompok Umur Aktif</CardDescription>
-                            <CardTitle className="text-2xl tabular-nums">{summary.active_kus}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Link href="/schedules" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
-                                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Kelola jadwal kelas</span>
-                            </Link>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardDescription>Tautan Jadwal Orang Tua</CardDescription>
-                            <CardTitle className="truncate text-sm font-medium text-slate-700">
-                                {publicScheduleUrl}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Button type="button" variant="outline" size="sm" onClick={copyPublicLink}>
-                                {copied ? (
-                                    <>
-                                        <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                                        <span>Tersalin</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Salin Tautan WhatsApp</span>
-                                    </>
-                                )}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
+                {isAdmin && summaryCards}
 
                 <Card>
                     <CardHeader>
@@ -164,19 +179,22 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                                             </p>
                                         </div>
 
+                                        {session.status !== 'holiday' && (
                                         <div className="flex items-center gap-2">
                                             <Button asChild variant="outline" size="sm">
                                                 <Link href={`/attendance?date=${session.session_date}&session_id=${session.id}`}>
-                                                    Buka Absensi
+                                                    {session.has_attendance ? 'Lihat absensi' : 'Isi absensi'}
                                                 </Link>
                                             </Button>
                                         </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>
                         )}
                     </CardContent>
                 </Card>
+                {!isAdmin && summaryCards}
             </div>
         </AppLayout>
     );
