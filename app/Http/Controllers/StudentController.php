@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AgeGroup;
+use App\Models\SppPayment;
+use App\Models\SppPaymentAllocation;
 use App\Models\Student;
 use App\Models\StudentAgeGroupHistory;
 use App\Services\StudentMembershipService;
@@ -153,7 +155,26 @@ class StudentController extends Controller
             ->orderBy('min_age')
             ->get(['id', 'name', 'min_age', 'max_age']);
 
+        if ($user->isAdmin()) {
+            $payments = $student->sppPayments()->with('allocations.bill')->get()
+                ->map(fn (SppPayment $payment): array => [
+                    'id' => $payment->id,
+                    'payment_date' => $payment->payment_date->toDateString(),
+                    'total_amount' => $payment->total_amount,
+                    'method' => $payment->method,
+                    'notes' => $payment->notes,
+                    'allocations' => $payment->allocations->map(fn (SppPaymentAllocation $alloc): array => [
+                        'id' => $alloc->id,
+                        'year' => $alloc->bill->year,
+                        'month' => $alloc->bill->month,
+                        'amount' => $alloc->amount,
+                    ])->values(),
+                ])
+                ->values();
+        }
+
         return Inertia::render('Students/Show', [
+            ...isset($payments) ? ['payments' => $payments] : [],
             'student' => [
                 'id' => $student->id,
                 'full_name' => $student->full_name,

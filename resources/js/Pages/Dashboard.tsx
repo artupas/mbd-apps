@@ -10,6 +10,7 @@ import { SharedProps } from '@/types';
 
 interface UpcomingSession {
     id: number;
+    age_group_id: number;
     age_group_name: string;
     session_date: string;
     start_time: string;
@@ -61,7 +62,7 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                     <CardTitle className="text-2xl tabular-nums">{summary.active_students}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <Link href="/students" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
+                    <Link href="/students" className="inline-flex items-center gap-1.5 text-xs font-semibold text-court hover:underline">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Lihat daftar siswa</span>
                     </Link>
@@ -74,16 +75,16 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                     <CardTitle className="text-2xl tabular-nums">{summary.active_kus}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <Link href="/schedules" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:underline">
+                    <Link href="/schedules" className="inline-flex items-center gap-1.5 text-xs font-semibold text-court hover:underline">
                         <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Kelola jadwal kelas</span>
+                        <span>Kelola jadwal latihan</span>
                     </Link>
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader className="pb-2">
-                    <CardDescription>Tautan Jadwal Orang Tua</CardDescription>
+                    <CardDescription>Jadwal untuk Orang Tua</CardDescription>
                     <CardTitle className="truncate text-sm font-medium text-slate-700">
                         {publicScheduleUrl}
                     </CardTitle>
@@ -117,10 +118,10 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
 
     return (
         <AppLayout
-            title="Beranda"
+            title="Dasbor Klub"
             subtitle={
                 isAdmin
-                    ? 'Ringkasan siswa aktif, jadwal sesi 7 hari ke depan, dan akses cepat administrasi.'
+                    ? 'Ringkasan operasional klub dan jadwal latihan tujuh hari ke depan.'
                     : 'Daftar sesi latihan kelompok umur Anda dalam 7 hari ke depan.'
             }
             actions={
@@ -139,7 +140,7 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                 </>
             }
         >
-            <Head title="Beranda" />
+            <Head title="Dasbor Klub" />
 
             <div className="space-y-6">
                 {isAdmin && summaryCards}
@@ -148,13 +149,14 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                     <CardHeader>
                         <CardTitle>Sesi Latihan 7 Hari Mendatang</CardTitle>
                         <CardDescription>
-                            Pilih sesi untuk mengisi absensi atau memperbarui status jadwal.
+                            Pilih sesi untuk mengisi atau melihat absensi.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         {upcomingSessions.length === 0 ? (
                             <div className="rounded-md border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-                                Belum ada sesi terjadwal dalam 7 hari mendatang. Tambahkan jadwal rutin di menu Jadwal Latihan.
+                                Belum ada sesi terjadwal dalam 7 hari mendatang.
+                                {isAdmin && ' Tambahkan jadwal rutin di menu Jadwal Latihan.'}
                             </div>
                         ) : (
                             <div className="divide-y divide-slate-200">
@@ -165,7 +167,7 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                                     >
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-semibold text-[#14213D]">
+                                                <span className="font-semibold text-primary">
                                                     {session.age_group_name}
                                                 </span>
                                                 {statusBadge(session.status)}
@@ -182,7 +184,7 @@ export default function Dashboard({ summary, upcomingSessions, publicScheduleUrl
                                         {session.status !== 'holiday' && (
                                         <div className="flex items-center gap-2">
                                             <Button asChild variant="outline" size="sm">
-                                                <Link href={`/attendance?date=${session.session_date}&session_id=${session.id}`}>
+                                                <Link href={`/attendance?date=${session.session_date}&age_group_id=${session.age_group_id}&session_id=${session.id}`}>
                                                     {session.has_attendance ? 'Lihat absensi' : 'Isi absensi'}
                                                 </Link>
                                             </Button>

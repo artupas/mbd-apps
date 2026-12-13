@@ -17,6 +17,43 @@ use Inertia\Response;
 
 class SppController extends Controller
 {
+    public function chooseStudent(): Response
+    {
+        $students = Student::with(['currentMembership.ageGroup', 'sppBills.allocations'])
+            ->orderBy('full_name')->get()->map(function (Student $student): array {
+                $outstanding = $student->sppBills->filter(fn (SppBill $bill): bool => $bill->year * 100 + $bill->month <= (int) now()->format('Ym'));
+
+                return [
+                    ...$student->only(['id', 'full_name', 'nickname', 'parent_name']),
+                    'group' => $student->currentMembership?->ageGroup?->name ?? '-',
+                    'balance' => $outstanding->sum(fn (SppBill $bill): int => $bill->remainingAmount()),
+                ];
+            });
+
+        return Inertia::render('Spp/ChooseStudent', ['students' => $students]);
+    }
+
+    public function receipt(SppPayment $payment): Response
+    {
+        $payment->load(['student.currentMembership.ageGroup', 'allocations.bill']);
+
+        return Inertia::render('Spp/Receipt', [
+            'payment' => [
+                ...$payment->only(['id', 'total_amount', 'method', 'notes']),
+                'date' => $payment->payment_date->toDateString(),
+                'student_id' => $payment->student_id,
+                'student' => $payment->student->full_name,
+                'phone' => $payment->student->parent_phone,
+                'group' => $payment->student->currentMembership?->ageGroup?->name,
+                'allocations' => $payment->allocations->map(fn (SppPaymentAllocation $allocation): array => [
+                    'year' => $allocation->bill->year,
+                    'month' => $allocation->bill->month,
+                    'amount' => $allocation->amount,
+                ]),
+            ],
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $search = trim((string) $request->query('search', ''));
@@ -94,7 +131,8 @@ class SppController extends Controller
 
     public function show(Request $request, Student $student): Response
     {
-        $student->load(['currentMembership.ageGroup', 'sppBills.allocations', 'sppPayments.allocations.bill']);
+        $checkout = $request->routeIs('checkout.show');
+        $student->load(['currentMembership.ageGroup', 'sppBills.allocations']);
         $defaultFee = SppSetting::currentFee();
 
         $bills = $student->sppBills
@@ -110,22 +148,7 @@ class SppController extends Controller
             ])
             ->values();
 
-        $payments = $student->sppPayments
-            ->map(fn (SppPayment $payment) => [
-                'id' => $payment->id,
-                'payment_date' => $payment->payment_date->toDateString(),
-                'total_amount' => $payment->total_amount,
-                'notes' => $payment->notes,
-                'allocations' => $payment->allocations->map(fn (SppPaymentAllocation $alloc) => [
-                    'id' => $alloc->id,
-                    'year' => $alloc->bill->year,
-                    'month' => $alloc->bill->month,
-                    'amount' => $alloc->amount,
-                ])->values(),
-            ])
-            ->values();
-
-        return Inertia::render('Spp/Show', [
+        return Inertia::render($checkout ? 'Spp/Checkout' : 'Spp/Show', [
             'student' => [
                 'id' => $student->id,
                 'full_name' => $student->full_name,
@@ -136,7 +159,6 @@ class SppController extends Controller
             ],
             'defaultMonthlyFee' => $defaultFee,
             'bills' => $bills,
-            'payments' => $payments,
             'defaultPaymentDate' => now()->toDateString(),
         ]);
     }
@@ -160,7 +182,7 @@ class SppController extends Controller
             $alreadyPaid = $bill->paidAmount();
             if ($validated['amount'] < $alreadyPaid) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Nominal tagihan tidak boleh lebih kecil dari jumlah yang sudah terbayar (Rp ' . number_format($alreadyPaid, 0, ',', '.') . ').',
+                    'amount' => 'Nominal tagihan tidak boleh lebih kecil dari jumlah yang sudah terbayar (Rp '.number_format($alreadyPaid, 0, ',', '.').').',
                 ]);
             }
             $bill->update([
@@ -183,6 +205,7 @@ class SppController extends Controller
     public function storePayment(Request $request, Student $student): RedirectResponse
     {
         $validated = $request->validate([
+            'method' => [$request->routeIs('checkout.store') ? 'required' : 'nullable', 'string', 'in:Tunai,Transfer'],
             'payment_date' => ['required', 'date'],
             'total_amount' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:255'],
@@ -210,12 +233,12 @@ class SppController extends Controller
 
         if ($sumAllocations !== $totalAmount) {
             throw ValidationException::withMessages([
-                'allocations' => 'Jumlah alokasi (' . number_format($sumAllocations, 0, ',', '.') . ') harus sama dengan total pembayaran (' . number_format($totalAmount, 0, ',', '.') . ').',
+                'allocations' => 'Jumlah alokasi ('.number_format($sumAllocations, 0, ',', '.').') harus sama dengan total pembayaran ('.number_format($totalAmount, 0, ',', '.').').',
             ]);
         }
 
         // Prevent duplicate year-month entries in the same submission
-        $uniqueKeys = $allocations->map(fn ($item) => $item['year'] . '-' . $item['month'])->unique();
+        $uniqueKeys = $allocations->map(fn ($item) => $item['year'].'-'.$item['month'])->unique();
         if ($uniqueKeys->count() !== $allocations->count()) {
             throw ValidationException::withMessages([
                 'allocations' => 'Terdapat bulan dan tahun duplikat pada daftar alokasi.',
@@ -224,12 +247,13 @@ class SppController extends Controller
 
         $defaultFee = SppSetting::currentFee();
 
-        DB::transaction(function () use ($student, $validated, $allocations, $totalAmount, $defaultFee, $request) {
+        $payment = DB::transaction(function () use ($student, $validated, $allocations, $totalAmount, $defaultFee, $request): SppPayment {
             $payment = SppPayment::create([
                 'student_id' => $student->id,
                 'payment_date' => $validated['payment_date'],
                 'total_amount' => $totalAmount,
                 'notes' => $validated['notes'] ?? null,
+                'method' => $validated['method'] ?? null,
                 'recorded_by' => $request->user()->id,
             ]);
 
@@ -255,7 +279,7 @@ class SppController extends Controller
 
                 if ($allocAmount > $remaining) {
                     throw ValidationException::withMessages([
-                        'allocations' => "Alokasi untuk {$item['month']}/{$item['year']} melebihi sisa tagihan (sisa Rp " . number_format($remaining, 0, ',', '.') . ').',
+                        'allocations' => "Alokasi untuk {$item['month']}/{$item['year']} melebihi sisa tagihan (sisa Rp ".number_format($remaining, 0, ',', '.').').',
                     ]);
                 }
 
@@ -265,7 +289,13 @@ class SppController extends Controller
                     'amount' => $allocAmount,
                 ]);
             }
+
+            return $payment;
         });
+
+        if ($request->routeIs('checkout.store')) {
+            return to_route('checkout.receipt', $payment);
+        }
 
         return back()->with('success', 'Pembayaran SPP dan alokasi berhasil disimpan.');
     }

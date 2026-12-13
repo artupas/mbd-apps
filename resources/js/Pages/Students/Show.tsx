@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatDateId } from '@/lib/utils';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDateId, formatRupiah, monthNameId } from '@/lib/utils';
 import { AgeGroupOption, SharedProps } from '@/types';
 
 interface MembershipHistory {
@@ -47,12 +48,27 @@ interface StudentDetail {
     membership_histories: MembershipHistory[];
 }
 
+interface PaymentRow {
+    id: number;
+    payment_date: string;
+    method: string | null;
+    total_amount: number;
+    notes: string | null;
+    allocations: {
+        id: number;
+        year: number;
+        month: number;
+        amount: number;
+    }[];
+}
+
 interface StudentsShowProps {
+    payments?: PaymentRow[];
     student: StudentDetail;
     activeAgeGroups: AgeGroupOption[];
 }
 
-export default function StudentsShow({ student, activeAgeGroups }: StudentsShowProps) {
+export default function StudentsShow({ student, activeAgeGroups, payments = [] }: StudentsShowProps) {
     const { auth } = usePage<SharedProps>().props;
     const isAdmin = auth.user?.role === 'admin';
 
@@ -105,9 +121,9 @@ export default function StudentsShow({ student, activeAgeGroups }: StudentsShowP
                     {isAdmin && (
                         <>
                             <Button asChild variant="outline">
-                                <Link href={`/spp/students/${student.id}`}>
+                                <Link href={`/bayar-spp/${student.id}`}>
                                     <CreditCard className="h-4 w-4" aria-hidden="true" />
-                                    <span>Kelola SPP</span>
+                                    <span>Bayar SPP</span>
                                 </Link>
                             </Button>
                             <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
@@ -123,7 +139,7 @@ export default function StudentsShow({ student, activeAgeGroups }: StudentsShowP
                 </>
             }
         >
-            <Head title={student.full_name} />
+            <Head title={`Profil Siswa · ${student.full_name}`} />
 
             <div className="space-y-6">
                 <div className="grid gap-6 lg:grid-cols-3">
@@ -173,7 +189,7 @@ export default function StudentsShow({ student, activeAgeGroups }: StudentsShowP
                     <Card>
                         <CardHeader>
                             <CardTitle>Keanggotaan Aktif</CardTitle>
-                            <CardDescription>Kelas latihan siswa saat ini.</CardDescription>
+                            <CardDescription>Kelompok umur siswa saat ini.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                             {student.current_age_group ? (
@@ -192,6 +208,70 @@ export default function StudentsShow({ student, activeAgeGroups }: StudentsShowP
                     </Card>
                 </div>
 
+                {isAdmin && (
+                    <Card id="riwayat-spp" className="scroll-mt-24 lg:scroll-mt-4">
+                        <CardHeader>
+                            <CardTitle>Riwayat Pembayaran SPP</CardTitle>
+                            <CardDescription>
+                                Riwayat pembayaran tetap melekat pada siswa meskipun siswa berpindah kelompok umur.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            {payments.length === 0 ? (
+                                <div className="p-6 text-center text-sm text-slate-600">
+                                    Belum ada transaksi pembayaran.
+                                </div>
+                            ) : (
+                                <DataTable
+                                    mobileCards
+                                    label="pembayaran"
+                                    rows={payments}
+                                    searchText={(p) => [
+                                        formatDateId(p.payment_date), p.total_amount, formatRupiah(p.total_amount), p.method, p.notes,
+                                        ...p.allocations.map((a) => [monthNameId(a.month), a.year,
+                                        formatRupiah(a.amount)].join(' ')),
+                                    ].join(' ')}
+                                    header={
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                                <TableHead>Tanggal Bayar</TableHead>
+                                                <TableHead>Total</TableHead>
+                                                <TableHead>Rincian Alokasi</TableHead>
+                                                <TableHead>Catatan</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                    }
+                                >
+                                    {(p, rowNumber) => (
+                                        <TableRow key={p.id}>
+                                            <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                            <TableCell className="font-medium tabular-nums">
+                                                {formatDateId(p.payment_date)}
+                                                <Link className="block text-xs text-court underline" href={`/bayar-spp/bukti/${p.id}`}>{p.method ? p.method + ' · ' : ''}Lihat bukti</Link>
+                                            </TableCell>
+                                            <TableCell data-label="Total" className="font-semibold tabular-nums">
+                                                {formatRupiah(p.total_amount)}
+                                            </TableCell>
+                                            <TableCell data-label="Alokasi">
+                                                <ul className="space-y-1 text-xs">
+                                                    {p.allocations.map((a) => (
+                                                        <li key={a.id} className="tabular-nums">
+                                                            {monthNameId(a.month)} {a.year}:{' '}
+                                                            <strong>{formatRupiah(a.amount)}</strong>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </TableCell>
+                                            <TableCell data-label="Catatan">{p.notes ?? '-'}</TableCell>
+                                        </TableRow>
+                                    )}
+                                </DataTable>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Riwayat Keanggotaan Kelompok Umur</CardTitle>
@@ -200,37 +280,48 @@ export default function StudentsShow({ student, activeAgeGroups }: StudentsShowP
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Kelompok Umur</TableHead>
-                                    <TableHead>Tanggal Mulai</TableHead>
-                                    <TableHead>Tanggal Berakhir</TableHead>
-                                    <TableHead>Catatan</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {student.membership_histories.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="font-semibold">
-                                            {item.age_group_name}
-                                            {!item.age_group_is_active && (
-                                                <span className="ml-2 text-xs font-normal text-slate-500">(Nonaktif)</span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="tabular-nums">{formatDateId(item.start_date)}</TableCell>
-                                        <TableCell className="tabular-nums">
-                                            {item.end_date ? (
-                                                formatDateId(item.end_date)
-                                            ) : (
-                                                <Badge variant="success">Aktif</Badge>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>{item.notes ?? '-'}</TableCell>
+                        <DataTable
+                            mobileCards
+                            label="riwayat kelompok"
+                            rows={student.membership_histories}
+                            searchText={(item) => [
+                                item.age_group_name, item.age_group_is_active ? '' : 'Nonaktif',
+                                formatDateId(item.start_date), item.end_date ? formatDateId(item.end_date) : 'Aktif',
+                                item.notes,
+                            ].join(' ')}
+                            header={
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                        <TableHead>Kelompok Umur</TableHead>
+                                        <TableHead>Tanggal Mulai</TableHead>
+                                        <TableHead>Tanggal Berakhir</TableHead>
+                                        <TableHead>Catatan</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                            }
+                        >
+                            {(item, rowNumber) => (
+                                <TableRow key={item.id}>
+                                    <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                    <TableCell className="font-semibold">
+                                        {item.age_group_name}
+                                        {!item.age_group_is_active && (
+                                            <span className="ml-2 text-xs font-normal text-slate-500">(Nonaktif)</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-label="Tanggal mulai" className="tabular-nums">{formatDateId(item.start_date)}</TableCell>
+                                    <TableCell data-label="Tanggal akhir" className="tabular-nums">
+                                        {item.end_date ? (
+                                            formatDateId(item.end_date)
+                                        ) : (
+                                            <Badge variant="success">Aktif</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-label="Catatan">{item.notes ?? '-'}</TableCell>
+                                </TableRow>
+                            )}
+                        </DataTable>
                     </CardContent>
                 </Card>
             </div>

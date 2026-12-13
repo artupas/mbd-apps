@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatRupiah, monthNameId } from '@/lib/utils';
 import { AgeGroupOption } from '@/types';
 
@@ -188,43 +189,49 @@ export default function SppIndex({ defaultMonthlyFee, students, ageGroups, filte
                                 Tidak ada siswa yang sesuai dengan filter.
                             </div>
                         ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Siswa</TableHead>
-                                        <TableHead>KU</TableHead>
-                                        <TableHead>Tagihan</TableHead>
-                                        <TableHead>Terbayar</TableHead>
-                                        <TableHead>Sisa</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {students.map((s) => (
-                                        <TableRow key={s.id}>
-                                            <TableCell>
-                                                <div className="font-semibold">{s.full_name}</div>
-                                                <div className="text-xs text-slate-600">{s.nickname}</div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant="accent">{s.age_group_name}</Badge>
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">{formatRupiah(s.bill_amount)}</TableCell>
-                                            <TableCell className="tabular-nums">{formatRupiah(s.paid_amount)}</TableCell>
-                                            <TableCell className="tabular-nums font-medium">
-                                                {formatRupiah(s.remaining_amount)}
-                                            </TableCell>
-                                            <TableCell>{statusBadge(s.status)}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button asChild variant="accent" size="sm">
-                                                    <Link href={`/spp/students/${s.id}`}>Catat / Riwayat</Link>
-                                                </Button>
-                                            </TableCell>
+                            <DataTable
+                                label="SPP siswa"
+                                rows={students}
+                                key={JSON.stringify(filters)}
+                                header={
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                            <TableHead>Siswa</TableHead>
+                                            <TableHead>KU</TableHead>
+                                            <TableHead>Tagihan</TableHead>
+                                            <TableHead>Terbayar</TableHead>
+                                            <TableHead>Sisa</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                }
+                            >
+                                {(s, rowNumber) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                        <TableCell>
+                                            <div className="font-semibold">{s.full_name}</div>
+                                            <div className="text-xs text-slate-600">{s.nickname}</div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant="accent">{s.age_group_name}</Badge>
+                                        </TableCell>
+                                        <TableCell className="tabular-nums">{formatRupiah(s.bill_amount)}</TableCell>
+                                        <TableCell className="tabular-nums">{formatRupiah(s.paid_amount)}</TableCell>
+                                        <TableCell className="tabular-nums font-medium">
+                                            {formatRupiah(s.remaining_amount)}
+                                        </TableCell>
+                                        <TableCell>{statusBadge(s.status)}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button asChild variant="accent" size="sm">
+                                                <Link href={`/spp/students/${s.id}`}>Catat / Riwayat</Link>
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </DataTable>
                         )}
                     </CardContent>
                 </Card>

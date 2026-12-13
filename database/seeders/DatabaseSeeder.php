@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\AgeGroup;
-use App\Models\Coach;
 use App\Models\SppSetting;
 use App\Models\TrainingSchedule;
 use App\Models\User;
@@ -23,47 +22,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $coachUser = User::updateOrCreate(
-            ['email' => 'pelatih@mbd.my.id'],
-            [
-                'name' => 'Coach Budi',
-                'password' => Hash::make('password'),
-                'role' => 'coach',
-            ]
-        );
-
-        $ku9 = AgeGroup::updateOrCreate(
-            ['name' => 'KU-9'],
-            ['min_age' => 6, 'max_age' => 9, 'is_active' => true]
-        );
-        $ku12 = AgeGroup::updateOrCreate(
-            ['name' => 'KU-12'],
-            ['min_age' => 10, 'max_age' => 12, 'is_active' => true]
-        );
-        $ku15 = AgeGroup::updateOrCreate(
-            ['name' => 'KU-15'],
-            ['min_age' => 13, 'max_age' => 15, 'is_active' => true]
-        );
-
-        $coachBudi = Coach::updateOrCreate(
-            ['user_id' => $coachUser->id],
-            ['name' => 'Coach Budi', 'phone' => '081234567890', 'is_active' => true]
-        );
-        $coachBudi->ageGroups()->syncWithoutDetaching([$ku9->id, $ku12->id]);
-
-        $coachRakaUser = User::updateOrCreate(
-            ['email' => 'raka@mbd.my.id'],
-            [
-                'name' => 'Coach Raka',
-                'password' => Hash::make('password'),
-                'role' => 'coach',
-            ]
-        );
-        $coachRaka = Coach::updateOrCreate(
-            ['user_id' => $coachRakaUser->id],
-            ['name' => 'Coach Raka', 'phone' => '081298765432', 'is_active' => true]
-        );
-        $coachRaka->ageGroups()->syncWithoutDetaching([$ku15->id]);
+        $this->call([AgeGroupStudentSeeder::class, CoachSeeder::class]);
+        $groups = AgeGroup::all()->keyBy('name');
+        $ku10 = $groups['KU-10'];
+        $ku12 = $groups['KU-12'];
+        $ku15 = $groups['KU-15'];
 
         if (! SppSetting::query()->exists()) {
             SppSetting::create([
@@ -73,7 +36,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $schedules = [
-            ['age_group_id' => $ku9->id, 'day_of_week' => 6, 'start_time' => '08:00', 'end_time' => '09:30', 'location' => 'GOR Basket MBD Lapangan A'],
+            ['age_group_id' => $ku10->id, 'day_of_week' => 6, 'start_time' => '08:00', 'end_time' => '09:30', 'location' => 'GOR Basket MBD Lapangan A'],
             ['age_group_id' => $ku12->id, 'day_of_week' => 6, 'start_time' => '09:30', 'end_time' => '11:00', 'location' => 'GOR Basket MBD Lapangan A'],
             ['age_group_id' => $ku15->id, 'day_of_week' => 6, 'start_time' => '15:30', 'end_time' => '17:30', 'location' => 'GOR Basket MBD Lapangan B'],
         ];
@@ -94,6 +57,10 @@ class DatabaseSeeder extends Seeder
                     'effective_from' => now()->startOfMonth()->toDateString(),
                 ]
             );
+        }
+
+        if (app()->environment('local', 'testing')) {
+            $this->call([AttendanceSeeder::class, SppPaymentSeeder::class]);
         }
     }
 }

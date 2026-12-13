@@ -1,3 +1,5 @@
+import { clubName } from '@/lib/club';
+import ClubLogo from '@/components/ClubLogo';
 import React from 'react';
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, Check, MapPin, Phone } from 'lucide-react';
@@ -67,16 +69,17 @@ export default function PublicSchedule({
     };
 
     return (
-        <div className="min-h-screen bg-[#FAF9F6] text-[#14213D]">
-            <Head title="Jadwal Latihan Basket" />
+        <div className="min-h-screen bg-background text-primary">
+            <Head title="Jadwal Latihan Klub" />
 
-            <header className="border-b border-slate-200 bg-[#14213D] text-white">
-                <div className="mx-auto max-w-2xl px-4 py-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-orange-300">
-                        MBD Basket
+            <header className="club-banner text-white">
+                <div className="mx-auto max-w-2xl px-4 py-5 pl-24 sm:pl-28 relative">
+                    <ClubLogo className="absolute left-4 top-1/2 size-16 -translate-y-1/2 sm:size-20" />
+                    <p className="text-xs font-semibold uppercase tracking-wider text-skyline">
+                        {clubName}
                     </p>
                     <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
-                        Jadwal Latihan & Lokasi
+                        Jadwal dan Lokasi Latihan
                     </h1>
                     <p className="mt-1 text-sm text-slate-200">
                         Informasi jadwal resmi untuk orang tua dan wali siswa.
@@ -109,8 +112,8 @@ export default function PublicSchedule({
                                         className={cn(
                                             'inline-flex items-center gap-2 min-h-[44px] rounded-md border px-4 py-2 text-sm font-semibold transition-colors',
                                             active
-                                                ? 'border-[#C2410C] bg-[#C2410C] text-white'
-                                                : 'border-slate-300 bg-white text-[#14213D] hover:bg-slate-50',
+                                                ? 'border-accent bg-accent text-white'
+                                                : 'border-slate-300 bg-white text-primary hover:bg-slate-50',
                                         )}
                                     >
                                         {active && <Check className="h-4 w-4" aria-hidden="true" />}
@@ -124,7 +127,7 @@ export default function PublicSchedule({
 
                 {/* Upcoming dated sessions */}
                 <section aria-label="Jadwal Sesi 14 Hari Mendatang" className="space-y-3">
-                    <h2 className="text-base font-bold text-[#14213D]">
+                    <h2 className="text-base font-bold text-primary">
                         Sesi Mendatang {selectedKu ? `(${selectedKu.name})` : ''}
                     </h2>
 
@@ -146,7 +149,7 @@ export default function PublicSchedule({
                                 >
                                     <CardContent className="space-y-2 p-4">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2 font-semibold text-[#14213D]">
+                                            <div className="flex items-center gap-2 font-semibold text-primary">
                                                 <CalendarDays className="h-4 w-4 text-slate-500" aria-hidden="true" />
                                                 <span>
                                                     {session.day_name}, {formatDateId(session.session_date)}
@@ -162,9 +165,9 @@ export default function PublicSchedule({
 
                                         {session.status !== 'holiday' && (
                                             <div className="flex items-start gap-2 text-sm text-slate-700">
-                                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C2410C]" aria-hidden="true" />
+                                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-court" aria-hidden="true" />
                                                 <div>
-                                                    <p className="font-medium text-[#14213D]">{session.location}</p>
+                                                    <p className="font-medium text-primary">{session.location}</p>
                                                     {session.status === 'relocated' && (
                                                         <p className="text-xs text-slate-600">
                                                             Lokasi rutin: {session.regular_location}
@@ -198,7 +201,7 @@ export default function PublicSchedule({
                                     key={sch.id}
                                     className="flex flex-col justify-between gap-1 border-t border-slate-100 pt-2 text-sm first:border-t-0 first:pt-0 sm:flex-row sm:items-center"
                                 >
-                                    <span className="font-medium text-[#14213D]">
+                                    <span className="font-medium text-primary">
                                         Setiap {sch.day_name}, {sch.start_time}
                                         {sch.end_time ? ` - ${sch.end_time}` : ''}
                                     </span>
@@ -213,18 +216,18 @@ export default function PublicSchedule({
                     <Card className="border-slate-200 bg-white">
                         <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
                             <div className="flex items-start gap-3">
-                                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+                                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-court" aria-hidden="true" />
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                         Kontak Admin Jadwal
                                     </p>
-                                    <p className="text-sm font-semibold text-[#14213D]">{adminContact.name}</p>
+                                    <p className="text-sm font-semibold text-primary">{adminContact.name}</p>
                                     <p className="text-sm text-slate-700 tabular-nums">{adminContact.phone}</p>
                                 </div>
                             </div>
                             <a
                                 href={`tel:${adminContact.phone.replace(/\s+/g, '')}`}
-                                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#14213D] hover:bg-slate-50"
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-slate-50"
                             >
                                 Hubungi Admin
                             </a>

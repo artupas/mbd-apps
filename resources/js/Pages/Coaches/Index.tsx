@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AgeGroupOption } from '@/types';
 
 interface CoachRow {
@@ -94,8 +95,8 @@ export default function CoachesIndex({ coaches, ageGroups }: CoachesIndexProps) 
 
     return (
         <AppLayout
-            title="Pelatih & Penugasan KU"
-            subtitle="Kelola data pelatih, akun login, dan penugasan kelompok umur yang ditangani."
+            title="Pelatih dan Penugasan"
+            subtitle="Kelola akun pelatih dan kelompok umur yang mereka latih."
             actions={
                 <Button type="button" variant="accent" onClick={openCreate}>
                     <Plus className="h-4 w-4" aria-hidden="true" />
@@ -112,59 +113,69 @@ export default function CoachesIndex({ coaches, ageGroups }: CoachesIndexProps) 
                             Belum ada data pelatih. Klik Tambah Pelatih untuk mendaftarkan pelatih.
                         </div>
                     ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Nama Pelatih</TableHead>
-                                    <TableHead>Kontak & Email</TableHead>
-                                    <TableHead>Penugasan KU</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Aksi</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {coaches.map((coach) => (
-                                    <TableRow key={coach.id}>
-                                        <TableCell className="font-semibold">{coach.name}</TableCell>
-                                        <TableCell>
-                                            <div className="text-sm">{coach.email ?? '-'}</div>
-                                            <div className="text-xs text-slate-600 tabular-nums">{coach.phone ?? '-'}</div>
-                                        </TableCell>
-                                        <TableCell>
-                                            {coach.age_groups.length === 0 ? (
-                                                <span className="text-xs text-slate-500">Belum ada penugasan</span>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {coach.age_groups.map((ag) => (
-                                                        <Badge key={ag.id} variant="accent">
-                                                            {ag.name}
-                                                        </Badge>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {coach.is_active ? (
-                                                <Badge variant="success">Aktif</Badge>
-                                            ) : (
-                                                <Badge variant="default">Nonaktif</Badge>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="inline-flex items-center gap-2">
-                                                <Button type="button" variant="outline" size="sm" onClick={() => openEdit(coach)}>
-                                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    <span>Ubah</span>
-                                                </Button>
-                                                <Button type="button" variant="outline" size="sm" onClick={() => toggleActive(coach)}>
-                                                    {coach.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                                                </Button>
-                                            </div>
-                                        </TableCell>
+                        <DataTable
+                            mobileCards
+                            label="pelatih"
+                            rows={coaches}
+                            searchText={(coach) => [
+                                coach.name, coach.email, coach.phone, coach.age_groups.map((ag) => ag.name).join(' ')
+                                || 'Belum ada penugasan', coach.is_active ? 'Aktif' : 'Nonaktif',
+                            ].join(' ')}
+                            header={
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                        <TableHead>Nama Pelatih</TableHead>
+                                        <TableHead>Kontak & Email</TableHead>
+                                        <TableHead>Penugasan KU</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Aksi</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                            }
+                        >
+                            {(coach, rowNumber) => (
+                                <TableRow key={coach.id}>
+                                    <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                    <TableCell className="font-semibold">{coach.name}</TableCell>
+                                    <TableCell data-label="Kontak">
+                                        <div className="text-sm">{coach.email ?? '-'}</div>
+                                        <div className="text-xs text-slate-600 tabular-nums">{coach.phone ?? '-'}</div>
+                                    </TableCell>
+                                    <TableCell data-label="Penugasan KU">
+                                        {coach.age_groups.length === 0 ? (
+                                            <span className="text-xs text-slate-500">Belum ada penugasan</span>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {coach.age_groups.map((ag) => (
+                                                    <Badge key={ag.id} variant="accent">
+                                                        {ag.name}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-label="Status">
+                                        {coach.is_active ? (
+                                            <Badge variant="success">Aktif</Badge>
+                                        ) : (
+                                            <Badge variant="default">Nonaktif</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-actions="" className="text-right">
+                                        <div className="inline-flex items-center gap-2">
+                                            <Button type="button" variant="outline" size="sm" onClick={() => openEdit(coach)}>
+                                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Ubah</span>
+                                            </Button>
+                                            <Button type="button" variant="outline" size="sm" onClick={() => toggleActive(coach)}>
+                                                {coach.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </DataTable>
                     )}
                 </CardContent>
             </Card>
@@ -238,7 +249,7 @@ export default function CoachesIndex({ coaches, ageGroups }: CoachesIndexProps) 
                                             type="checkbox"
                                             checked={data.age_group_ids.includes(ag.id)}
                                             onChange={() => toggleKuSelection(ag.id)}
-                                            className="h-4 w-4 rounded border-slate-300 text-[#C2410C] focus:ring-[#C2410C]"
+                                            className="h-4 w-4 rounded border-slate-300 text-court focus:ring-ring"
                                         />
                                         <span>{ag.name}</span>
                                     </label>

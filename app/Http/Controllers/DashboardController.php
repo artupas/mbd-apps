@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AgeGroup;
 use App\Models\Coach;
-use App\Models\Student;
 use App\Models\StudentAgeGroupHistory;
 use App\Models\TrainingSession;
 use App\Services\TrainingSessionService;
@@ -33,6 +32,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (TrainingSession $session) => [
                 'id' => $session->id,
+                'age_group_id' => $session->age_group_id,
                 'age_group_name' => $session->ageGroup->name,
                 'session_date' => $session->session_date->toDateString(),
                 'start_time' => $session->start_time,

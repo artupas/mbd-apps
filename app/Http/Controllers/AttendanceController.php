@@ -57,32 +57,25 @@ class AttendanceController extends Controller
         $selectedSession = $sessions->firstWhere('id', $selectedSessionId) ?? $sessions->first();
 
         $coaches = [];
+        $assistants = [];
         $participants = [];
         $existingAttendance = null;
 
         if ($selectedSession) {
-            $selectedSession->load(['attendance.entries', 'attendance.coach']);
+            $selectedSession->load(['attendance.entries', 'attendance.coach', 'attendance.assistants']);
 
-            $coachesQuery = Coach::query()
+            $coaches = Coach::query()
+                ->where('is_active', true)
                 ->whereHas('ageGroups', fn ($q) => $q->where('age_groups.id', $selectedSession->age_group_id))
-                ->where(function ($q) use ($selectedSession) {
-                    $q->where('is_active', true);
-                    if ($selectedSession->attendance) {
-                        $q->orWhere('id', $selectedSession->attendance->coach_id);
-                    }
-                })
-                ->orderBy('name')
-                ->get(['id', 'name']);
+                ->orderBy('name')->get(['id', 'name']);
 
-            $coaches = $coachesQuery->map(fn (Coach $c) => [
-                'id' => $c->id,
-                'name' => $c->name,
-            ])->values();
+            $assistants = Coach::where('is_active', true)->orderBy('name')->get(['id', 'name']);
 
             if ($selectedSession->attendance) {
                 $existingAttendance = [
                     'id' => $selectedSession->attendance->id,
                     'coach_id' => $selectedSession->attendance->coach_id,
+                    'assistant_ids' => $selectedSession->attendance->assistants->modelKeys(),
                     'coach_name' => $selectedSession->attendance->coach?->name,
                     'recorded_at' => $selectedSession->attendance->recorded_at->toDateTimeString(),
                 ];
@@ -133,7 +126,7 @@ class AttendanceController extends Controller
                 'status' => $s->status,
                 'attendance_status' => $s->status === 'holiday'
                     ? 'Libur'
-                    : ($s->attendance ? 'Sudah Diisi' : 'Belum Diisi'),
+                    : ($s->attendance ? 'Sudah diisi' : 'Belum diisi'),
             ])->values(),
             'selectedSession' => $selectedSession ? [
                 'id' => $selectedSession->id,
@@ -146,6 +139,7 @@ class AttendanceController extends Controller
                 'notes' => $selectedSession->notes,
             ] : null,
             'coaches' => $coaches,
+            'assistants' => $assistants,
             'existingAttendance' => $existingAttendance,
             'participants' => $participants,
         ]);
@@ -155,9 +149,15 @@ class AttendanceController extends Controller
     {
         $validated = $request->validate([
             'training_session_id' => ['required', 'integer', 'exists:training_sessions,id'],
-            'coach_id' => ['required', 'integer', 'exists:coaches,id'],
+            'coach_id' => ['nullable', 'required_without:assistant_ids', 'integer', 'exists:coaches,id'],
+            'assistant_ids' => ['array'],
+            'assistant_ids.*' => ['required', 'integer', 'distinct', 'different:coach_id'],
             'present_student_ids' => ['array'],
             'present_student_ids.*' => ['integer', 'exists:students,id'],
+        ], [
+            'coach_id.required_without' => 'Pilih minimal satu Head Coach atau Asisten Coach.',
+            'assistant_ids.*.different' => 'Head Coach tidak boleh merangkap sebagai asisten.',
+            'assistant_ids.*.distinct' => 'Asisten Coach tidak boleh dipilih dua kali.',
         ]);
 
         $session = TrainingSession::with('attendance')->findOrFail($validated['training_session_id']);
@@ -173,8 +173,10 @@ class AttendanceController extends Controller
             ]);
         }
 
-        $coachAllowed = Coach::query()
-            ->where('id', $validated['coach_id'])
+        $headCoachId = $validated['coach_id'] ?? null;
+        $coachAllowed = $headCoachId === null || Coach::query()
+            ->where('id', $headCoachId)
+            ->where('is_active', true)
             ->whereHas('ageGroups', fn ($q) => $q->where('age_groups.id', $session->age_group_id))
             ->exists();
 
@@ -184,17 +186,27 @@ class AttendanceController extends Controller
             ]);
         }
 
+        $assistantIds = array_map('intval', $validated['assistant_ids'] ?? []);
+        if (in_array((int) $headCoachId, $assistantIds, true)
+            || Coach::where('is_active', true)->whereIn('id', $assistantIds)->count() !== count($assistantIds)) {
+            throw ValidationException::withMessages([
+                'assistant_ids' => 'Pilih pelatih aktif yang berbeda dari Head Coach.',
+            ]);
+        }
+
         $presentIds = array_map('intval', $validated['present_student_ids'] ?? []);
 
-        DB::transaction(function () use ($session, $validated, $presentIds, $user) {
+        DB::transaction(function () use ($session, $headCoachId, $presentIds, $assistantIds, $user): void {
             $attendance = Attendance::updateOrCreate(
                 ['training_session_id' => $session->id],
                 [
-                    'coach_id' => $validated['coach_id'],
+                    'coach_id' => $headCoachId,
                     'recorded_by' => $user->id,
                     'recorded_at' => now(),
                 ]
             );
+
+            $attendance->assistants()->sync($assistantIds);
 
             $existingEntries = $attendance->entries()->get();
 

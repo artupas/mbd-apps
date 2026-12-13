@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateId } from '@/lib/utils';
 import { AgeGroupOption, SharedProps } from '@/types';
 
@@ -55,7 +56,7 @@ export default function StudentsIndex({ students, ageGroups, filters }: Students
 
     return (
         <AppLayout
-            title="Database Siswa"
+            title="Data Siswa"
             subtitle="Daftar siswa aktif beserta nama panggilan, kelompok umur, dan kontak orang tua."
             actions={
                 isAdmin ? (
@@ -92,7 +93,7 @@ export default function StudentsIndex({ students, ageGroups, filters }: Students
                                     applyFilter(search, val);
                                 }}
                                 aria-label="Filter kelompok umur"
-                                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#14213D] sm:min-h-[40px] sm:w-48"
+                                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary sm:min-h-[40px] sm:w-48"
                             >
                                 <option value="">Semua KU</option>
                                 {ageGroups.map((ag) => (
@@ -117,54 +118,61 @@ export default function StudentsIndex({ students, ageGroups, filters }: Students
                                     : 'Belum ada data siswa.'}
                             </div>
                         ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Nama Lengkap</TableHead>
-                                        <TableHead>Panggilan</TableHead>
-                                        <TableHead>KU Aktif</TableHead>
-                                        <TableHead>Tanggal Lahir</TableHead>
-                                        <TableHead>Orang Tua / Wali</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {students.map((student) => (
-                                        <TableRow key={student.id}>
-                                            <TableCell className="font-semibold">
-                                                <Link href={`/students/${student.id}`} className="hover:text-[#C2410C] hover:underline">
-                                                    {student.full_name}
-                                                </Link>
-                                            </TableCell>
-                                            <TableCell>{student.nickname}</TableCell>
-                                            <TableCell>
-                                                {student.current_age_group ? (
-                                                    <Badge variant="accent">{student.current_age_group.name}</Badge>
-                                                ) : (
-                                                    <span className="text-slate-500">-</span>
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">{formatDateId(student.birth_date)}</TableCell>
-                                            <TableCell>
-                                                <div className="text-sm">{student.parent_name}</div>
-                                                <div className="text-xs text-slate-600 tabular-nums">{student.parent_phone}</div>
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="inline-flex items-center gap-2">
-                                                    <Button asChild variant="outline" size="sm">
-                                                        <Link href={`/students/${student.id}`}>Profil</Link>
-                                                    </Button>
-                                                    {isAdmin && (
-                                                        <Button asChild variant="outline" size="sm">
-                                                            <Link href={`/spp/students/${student.id}`}>SPP</Link>
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </TableCell>
+                            <DataTable
+                                mobileCards
+                                label="siswa"
+                                rows={students}
+                                key={JSON.stringify(filters)}
+                                header={
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                            <TableHead>Nama Lengkap</TableHead>
+                                            <TableHead>Panggilan</TableHead>
+                                            <TableHead>KU Aktif</TableHead>
+                                            <TableHead>Tanggal Lahir</TableHead>
+                                            <TableHead>Orang Tua / Wali</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                }
+                            >
+                                {(student, rowNumber) => (
+                                    <TableRow key={student.id}>
+                                        <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                        <TableCell className="font-semibold">
+                                            <Link href={`/students/${student.id}`} className="hover:text-court hover:underline">
+                                                {student.full_name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell data-label="Panggilan">{student.nickname}</TableCell>
+                                        <TableCell data-label="Kelompok umur">
+                                            {student.current_age_group ? (
+                                                <Badge variant="accent">{student.current_age_group.name}</Badge>
+                                            ) : (
+                                                <span className="text-slate-500">-</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell data-label="Tanggal lahir" className="tabular-nums">{formatDateId(student.birth_date)}</TableCell>
+                                        <TableCell data-label="Orang tua / wali">
+                                            <div className="text-sm">{student.parent_name}</div>
+                                            <div className="text-xs text-slate-600 tabular-nums">{student.parent_phone}</div>
+                                        </TableCell>
+                                        <TableCell data-actions="" className="text-right">
+                                            <div className="inline-flex items-center gap-2">
+                                                <Button asChild variant="outline" size="sm">
+                                                    <Link href={`/students/${student.id}`}>Profil</Link>
+                                                </Button>
+                                                {isAdmin && (
+                                                    <Button asChild variant="outline" size="sm">
+                                                        <Link href={`/bayar-spp/${student.id}`}>Bayar SPP</Link>
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </DataTable>
                         )}
                     </CardContent>
                 </Card>

@@ -186,7 +186,7 @@ export default function StudentsCreate({ ageGroups, defaultRegisteredAt }: Stude
                                     setData('age_group_id', e.target.value);
                                 }}
                                 required
-                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#14213D] sm:min-h-[40px]"
+                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary sm:min-h-[40px]"
                             >
                                 <option value="">Pilih kelompok umur...</option>
                                 {ageGroups.map((ag) => (
@@ -217,7 +217,7 @@ export default function StudentsCreate({ ageGroups, defaultRegisteredAt }: Stude
                                 value={data.address}
                                 onChange={(e) => setData('address', e.target.value)}
                                 required
-                                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#14213D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
+                                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
                             {errors.address && <p className="text-xs font-medium text-red-700">{errors.address}</p>}
                         </div>

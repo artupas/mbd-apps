@@ -15,7 +15,7 @@ const DialogOverlay = React.forwardRef<
     <DialogPrimitive.Overlay
         ref={ref}
         className={cn(
-            'fixed inset-0 z-50 bg-[#14213D]/50 backdrop-blur-[1px]',
+            'fixed inset-0 z-50 bg-primary/50 backdrop-blur-[1px]',
             className,
         )}
         {...props}
@@ -32,7 +32,7 @@ const DialogContent = React.forwardRef<
         <DialogPrimitive.Content
             ref={ref}
             className={cn(
-                'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-lg',
+                'fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] overflow-y-auto w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-lg',
                 className,
             )}
             {...props}
@@ -40,7 +40,7 @@ const DialogContent = React.forwardRef<
             {children}
             <DialogPrimitive.Close
                 aria-label="Tutup dialog"
-                className="absolute right-4 top-4 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#14213D]"
+                className="absolute right-4 top-4 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-primary"
             >
                 <X className="h-4 w-4" aria-hidden="true" />
             </DialogPrimitive.Close>
@@ -59,7 +59,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <DialogPrimitive.Title
         ref={ref}
-        className={cn('text-lg font-semibold leading-none tracking-tight text-[#14213D]', className)}
+        className={cn('text-lg font-semibold leading-none tracking-tight text-primary', className)}
         {...props}
     />
 ));

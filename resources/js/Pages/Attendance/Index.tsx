@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Check, Circle, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatDateId } from '@/lib/utils';
+import { cn, formatDateId } from '@/lib/utils';
 import { AgeGroupOption } from '@/types';
 
 interface SessionOption {
@@ -16,7 +16,7 @@ interface SessionOption {
     end_time: string | null;
     location: string;
     status: 'scheduled' | 'holiday' | 'relocated';
-    attendance_status: 'Libur' | 'Sudah Diisi' | 'Belum Diisi';
+    attendance_status: 'Libur' | 'Sudah diisi' | 'Belum diisi';
 }
 
 interface Participant {
@@ -45,9 +45,11 @@ interface AttendanceIndexProps {
         notes: string | null;
     } | null;
     coaches: { id: number; name: string }[];
+    assistants: { id: number; name: string }[];
     existingAttendance: {
         id: number;
-        coach_id: number;
+        coach_id: number | null;
+        assistant_ids: number[];
         coach_name: string | null;
         recorded_at: string;
     } | null;
@@ -60,42 +62,32 @@ export default function AttendanceIndex({
     sessions,
     selectedSession,
     coaches,
+    assistants,
     existingAttendance,
     participants,
 }: AttendanceIndexProps) {
-    const initialPresent = participants.filter((p) => p.present).map((p) => p.student_id);
-    const [presentIds, setPresentIds] = useState<number[]>(initialPresent);
-    const [coachId, setCoachId] = useState<string>(
-        existingAttendance?.coach_id
-            ? String(existingAttendance.coach_id)
-            : coaches[0]?.id
-              ? String(coaches[0].id)
-              : '',
-    );
-
-    const { post, processing, errors, setData, transform } = useForm({
+    const searchInput = useRef<HTMLInputElement>(null);
+    const [search, setSearch] = useState('');
+    const [onlyAbsent, setOnlyAbsent] = useState(false);
+    const headId = existingAttendance?.coach_id ?? null;
+    const activeAssistantIds = (existingAttendance?.assistant_ids ?? []).filter((id) => assistants.some((coach) => coach.id === id));
+    const { data, setData, post, processing, errors, isDirty, recentlySuccessful } = useForm({
         training_session_id: selectedSession?.id ?? 0,
-        coach_id: coachId,
-        present_student_ids: initialPresent,
+        coach_id: coaches.some((coach) => coach.id === headId) ? headId : null,
+        assistant_ids: activeAssistantIds,
+        present_student_ids: participants.filter((student) => student.present).map((student) => student.student_id),
     });
-
-    useEffect(() => {
-        const nextPresent = participants.filter((p) => p.present).map((p) => p.student_id);
-        setPresentIds(nextPresent);
-        const nextCoach = existingAttendance?.coach_id
-            ? String(existingAttendance.coach_id)
-            : coaches[0]?.id
-              ? String(coaches[0].id)
-              : '';
-        setCoachId(nextCoach);
-        setData({
-            training_session_id: selectedSession?.id ?? 0,
-            coach_id: nextCoach,
-            present_student_ids: nextPresent,
-        });
-    }, [selectedSession?.id, existingAttendance?.id, participants.length]);
+    const candidates = assistants.filter((coach) => coach.id !== data.coach_id);
+    const teamReady = data.coach_id !== null || data.assistant_ids.length > 0;
+    const query = search.trim().toLowerCase();
+    const visible = participants.filter((student) =>
+        (!onlyAbsent || !data.present_student_ids.includes(student.student_id)) &&
+        `${student.full_name} ${student.nickname}`.toLowerCase().includes(query),
+    );
+    const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
 
     const navigateFilters = (nextDate: string, nextKu: string | number | null, nextSession?: string | number | null) => {
+        if (processing || (isDirty && !window.confirm('Perubahan belum disimpan. Pindah sesi dan abaikan perubahan?'))) return;
         router.get(
             '/attendance',
             {
@@ -107,40 +99,27 @@ export default function AttendanceIndex({
         );
     };
 
-    const toggleStudent = (studentId: number) => {
-        setPresentIds((prev) =>
-            prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId],
-        );
-    };
-
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!selectedSession) return;
-
-        transform(() => ({
-            training_session_id: selectedSession.id,
-            coach_id: Number(coachId),
-            present_student_ids: presentIds,
-        }));
-
-        post('/attendance', { preserveScroll: true });
+    const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!selectedSession || processing || !teamReady) return;
+        post('/attendance', { preserveScroll: true, onSuccess: () => setOnlyAbsent(false) });
     };
 
     const isHolidayNew = selectedSession?.status === 'holiday' && !existingAttendance;
-    const presentCount = presentIds.length;
+    const presentCount = data.present_student_ids.length;
     const absentCount = Math.max(0, participants.length - presentCount);
 
     return (
         <AppLayout
             title="Absensi Harian"
-            subtitle="Pilih tanggal dan sesi latihan, tentukan pelatih yang memimpin, lalu centang siswa yang hadir."
+            subtitle="Pilih tim pelatih, lalu ketuk nama siswa yang hadir."
         >
             <Head title="Absensi Harian" />
 
-            <div className="space-y-6">
+            <div className="space-y-3">
                 {/* Filter Bar */}
                 <Card>
-                    <CardContent className="grid gap-4 p-4 sm:grid-cols-3">
+                    <CardContent className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3">
                         <div className="space-y-1.5">
                             <Label htmlFor="att-date">Tanggal Latihan</Label>
                             <Input
@@ -167,7 +146,7 @@ export default function AttendanceIndex({
                             </select>
                         </div>
 
-                        <div className="space-y-1.5">
+                        <div className="col-span-2 space-y-1.5 sm:col-span-1">
                             <Label htmlFor="att-session">Sesi Latihan</Label>
                             <select
                                 id="att-session"
@@ -200,7 +179,7 @@ export default function AttendanceIndex({
                 ) : (
                     <form onSubmit={submit} className="space-y-4">
                         <Card>
-                            <CardHeader>
+                            <CardHeader className="p-4 pb-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <CardTitle>
@@ -213,103 +192,121 @@ export default function AttendanceIndex({
                                     {selectedSession.status === 'holiday' ? (
                                         <Badge variant="danger">Libur</Badge>
                                     ) : existingAttendance ? (
-                                        <Badge variant="success">Sudah Diisi (Mode Koreksi)</Badge>
+                                        <Badge variant="success">Sudah diisi</Badge>
                                     ) : (
-                                        <Badge variant="warning">Belum Diisi</Badge>
+                                        <Badge variant="warning">Belum diisi</Badge>
                                     )}
                                 </div>
                             </CardHeader>
 
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 p-3 sm:p-5">
                                 {isHolidayNew ? (
                                     <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-900">
                                         Sesi ini berstatus Libur dan tidak menerima pencatatan absensi baru.
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="max-w-sm space-y-1.5">
-                                            <Label htmlFor="att-coach">Pelatih yang Memimpin</Label>
-                                            <select
-                                                id="att-coach"
-                                                value={coachId}
-                                                onChange={(e) => setCoachId(e.target.value)}
-                                                required
-                                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-[40px]"
-                                            >
-                                                <option value="">Pilih pelatih...</option>
-                                                {coaches.map((c) => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {c.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            {errors.coach_id && (
-                                                <p className="text-xs font-medium text-red-700">{errors.coach_id}</p>
-                                            )}
-                                        </div>
-
-                                        {errors.training_session_id && (
-                                            <p className="text-xs font-medium text-red-700">{errors.training_session_id}</p>
-                                        )}
-
-                                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-                                            <p className="text-sm font-semibold text-[#14213D]">
-                                                Daftar Peserta ({participants.length} siswa)
-                                            </p>
-                                            <p className="text-sm text-slate-700 tabular-nums">
-                                                Hadir: <strong>{presentCount}</strong> | Tidak Hadir: <strong>{absentCount}</strong>
-                                            </p>
-                                        </div>
-
-                                        {participants.length === 0 ? (
-                                            <div className="rounded-md border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-                                                Tidak ada siswa terdaftar di kelompok umur ini pada tanggal{' '}
-                                                {formatDateId(selectedSession.session_date)}.
+                                        <fieldset disabled={processing} id="tim-pelatih" className="scroll-mt-24 space-y-3">
+                                            <legend className="text-sm text-slate-600">Pilih minimal satu pelatih, baik Head Coach maupun Asisten Coach.</legend>
+                                            <div className="grid gap-1.5 sm:max-w-sm">
+                                                <Label htmlFor="att-coach">Head Coach</Label>
+                                                <select id="att-coach" value={data.coach_id ?? ''}
+                                                    className="min-h-12 w-full rounded-lg border bg-white px-3"
+                                                    onChange={(event) => {
+                                                        const id = Number(event.target.value) || null;
+                                                        setData({ ...data, coach_id: id, assistant_ids: data.assistant_ids.filter((value) => value !== id) });
+                                                    }}>
+                                                    <option value="">Tanpa Head Coach</option>
+                                                    {coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}
+                                                </select>
                                             </div>
-                                        ) : (
-                                            <div className="divide-y divide-slate-200 rounded-md border border-slate-200">
-                                                {participants.map((student) => {
-                                                    const checked = presentIds.includes(student.student_id);
-                                                    const checkboxId = `student-${student.student_id}`;
+                                            <p className="text-sm font-semibold">Asisten Coach</p>
+                                            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                                                {candidates.map((coach) => {
+                                                    const chosen = data.assistant_ids.includes(coach.id);
                                                     return (
-                                                        <label
-                                                            key={student.student_id}
-                                                            htmlFor={checkboxId}
-                                                            className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50"
-                                                        >
-                                                            <div className="flex items-center gap-3">
-                                                                <Checkbox
-                                                                    id={checkboxId}
-                                                                    checked={checked}
-                                                                    onCheckedChange={() => toggleStudent(student.student_id)}
-                                                                />
-                                                                <div>
-                                                                    <p className="text-sm font-semibold text-[#14213D]">
-                                                                        {student.full_name}
-                                                                    </p>
-                                                                    <p className="text-xs text-slate-600">
-                                                                        Panggilan: {student.nickname}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                            <Badge variant={checked ? 'success' : 'default'}>
-                                                                {checked ? 'Hadir' : 'Tidak Hadir'}
-                                                            </Badge>
-                                                        </label>
+                                                        <button key={coach.id} type="button" aria-pressed={chosen}
+                                                            onClick={() => setData('assistant_ids', toggle(data.assistant_ids, coach.id))}
+                                                            className={cn('flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-left text-xs font-semibold [overflow-wrap:anywhere] sm:gap-2 sm:px-4 sm:text-sm',
+                                                                chosen && 'border-court bg-sky-50 text-court')}>
+                                                            {chosen ? <Check size={18} /> : <Circle size={16} />}{coach.name}
+                                                        </button>
                                                     );
                                                 })}
                                             </div>
-                                        )}
-
-                                        {participants.length > 0 && (
-                                            <div className="flex justify-end pt-2">
-                                                <Button type="submit" variant="accent" disabled={processing || !coachId}>
-                                                    {processing
-                                                        ? 'Menyimpan...'
-                                                        : existingAttendance
-                                                          ? 'Simpan Koreksi Absensi'
-                                                          : 'Simpan Absensi'}
+                                            {existingAttendance && activeAssistantIds.length < existingAttendance.assistant_ids.length && (
+                                                <p className="text-sm text-amber-900">Ada asisten yang sudah tidak aktif. Periksa kembali tim sebelum menyimpan koreksi.</p>
+                                            )}
+                                            {(!coaches.length && !candidates.length) && (
+                                                <p className="text-sm text-red-700">Hubungi admin untuk melengkapi tim pelatih sesi ini.</p>
+                                            )}
+                                        </fieldset>
+                                        <div className="border-t pt-3">
+                                            <div className="mb-3 flex items-center justify-between gap-2">
+                                                <h2 className="font-bold">Siswa ({participants.length})</h2>
+                                                <Button type="button" variant={onlyAbsent ? 'default' : 'outline'} aria-pressed={onlyAbsent}
+                                                    onClick={() => setOnlyAbsent(!onlyAbsent)}>
+                                                    {onlyAbsent ? 'Lihat semua' : `Tidak hadir (${absentCount})`}
                                                 </Button>
+                                            </div>
+                                            <div className="relative">
+                                                <Search className="absolute left-3 top-3 size-5 text-slate-500" />
+                                                <Input ref={searchInput} type="search" placeholder="Cari nama atau panggilan" aria-label="Cari siswa"
+                                                    className="h-11 pl-10 text-base" value={search}
+                                                    onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
+                                                    onChange={(event) => setSearch(event.target.value)} />
+                                            </div>
+                                        </div>
+                                        <div className="divide-y overflow-hidden rounded-lg border">
+                                            {visible.map((student) => {
+                                                const checked = data.present_student_ids.includes(student.student_id);
+                                                return (
+                                                    <button type="button" key={student.student_id} aria-pressed={checked} disabled={processing}
+                                                        onClick={() => setData('present_student_ids', toggle(data.present_student_ids, student.student_id))}
+                                                        className={cn('flex min-h-16 w-full touch-manipulation items-center justify-between gap-2 px-3 py-2 text-left active:bg-sky-100',
+                                                            checked && 'bg-emerald-50')}>
+                                                        <span className="text-sm font-semibold">{student.full_name}
+                                                            <span className="block text-xs font-normal text-slate-600">{student.nickname}</span>
+                                                        </span>
+                                                        <span className={cn('flex shrink-0 items-center gap-2 text-sm font-semibold',
+                                                            checked ? 'text-emerald-800' : 'text-slate-500')}>
+                                                            {checked ? 'Hadir' : 'Tidak hadir'}
+                                                            {checked ? <Check size={24} /> : <Circle size={22} />}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                            {!visible.length && <p className="p-4 text-center text-sm">
+                                                {!participants.length ? 'Tidak ada siswa pada tanggal ini.' : onlyAbsent && !absentCount ? 'Semua siswa hadir.' : 'Tidak ada siswa yang cocok.'}
+                                            </p>}
+                                        </div>
+                                        {participants.length > 0 && (
+                                            <div className="h-24 lg:h-auto">
+                                                <div className="fixed inset-x-0 bottom-[var(--mobile-nav-height)] z-20 border-t bg-white p-3 shadow-lg lg:static lg:shadow-none">
+                                                    {Object.values(errors).map((message) => <p key={message} role="alert" className="mb-2 text-sm text-red-700">{message}</p>)}
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div aria-live="polite" className="text-sm tabular-nums">
+                                                            <strong>{presentCount}/{participants.length} hadir</strong>
+                                                            <p className="text-xs text-slate-600">{absentCount} tidak hadir</p>
+                                                        </div>
+                                                        <Button type="button" variant="outline" aria-label="Cari di daftar siswa"
+                                                            className="min-h-12 px-3 lg:hidden" onClick={() => {
+                                                                searchInput.current?.focus();
+                                                                searchInput.current?.scrollIntoView({ block: 'center' });
+                                                            }}>
+                                                            <Search size={19} />
+                                                        </Button>
+                                                        {teamReady ? (
+                                                            <Button type="submit" variant="accent" className="min-h-12 flex-1 sm:max-w-xs" disabled={processing}>
+                                                                {processing ? 'Menyimpan…' : recentlySuccessful && !isDirty ? 'Tersimpan' : existingAttendance ? 'Simpan koreksi' : 'Simpan absensi'}
+                                                            </Button>
+                                                        ) : (
+                                                            <Button type="button" className="min-h-12 px-2 text-xs sm:text-sm" onClick={() => document.getElementById('tim-pelatih')?.scrollIntoView()}>
+                                                                Pilih pelatih
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
                                     </>

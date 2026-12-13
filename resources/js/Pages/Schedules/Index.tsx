@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateId } from '@/lib/utils';
 import { AgeGroupOption, SharedProps } from '@/types';
 
@@ -193,8 +194,8 @@ export default function SchedulesIndex({
 
     return (
         <AppLayout
-            title="Jadwal Kelas & Tempat Latihan"
-            subtitle="Kelola jadwal rutin per KU serta perubahan status sesi (Libur atau Pindah Tempat)."
+            title="Jadwal dan Lokasi Latihan"
+            subtitle="Atur jadwal tiap kelompok umur, hari libur, dan perubahan lokasi latihan."
             actions={
                 <>
                     <Button type="button" variant="outline" onClick={copyLink}>
@@ -234,7 +235,7 @@ export default function SchedulesIndex({
                         id="filter-ku"
                         value={selectedKuId ? String(selectedKuId) : ''}
                         onChange={(e) => filterByKu(e.target.value)}
-                        className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#14213D]"
+                        className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary"
                     >
                         <option value="">Semua KU</option>
                         {ageGroups.map((ag) => (
@@ -259,53 +260,64 @@ export default function SchedulesIndex({
                                 Belum ada sesi terjadwal untuk periode ini.
                             </div>
                         ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tanggal</TableHead>
-                                        <TableHead>KU</TableHead>
-                                        <TableHead>Jam</TableHead>
-                                        <TableHead>Lokasi</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {sessions.map((s) => (
-                                        <TableRow key={s.id}>
-                                            <TableCell className="font-medium tabular-nums">
-                                                {formatDateId(s.session_date)}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge variant="accent">{s.age_group_name}</Badge>
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">
-                                                {s.start_time}
-                                                {s.end_time ? ` - ${s.end_time}` : ''}
-                                            </TableCell>
-                                            <TableCell>
-                                                <div>{s.effective_location}</div>
-                                                {s.status === 'relocated' && (
-                                                    <div className="text-xs text-slate-500">Rutin: {s.location}</div>
-                                                )}
-                                                {s.notes && (
-                                                    <div className="text-xs text-slate-600">Catatan: {s.notes}</div>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                {s.status === 'holiday' && <Badge variant="danger">Libur</Badge>}
-                                                {s.status === 'relocated' && <Badge variant="warning">Pindah Tempat</Badge>}
-                                                {s.status === 'scheduled' && <Badge variant="success">Sesuai Jadwal</Badge>}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <Button type="button" variant="outline" size="sm" onClick={() => openEditSession(s)}>
-                                                    Ubah Status
-                                                </Button>
-                                            </TableCell>
+                            <DataTable
+                                mobileCards
+                                label="sesi latihan"
+                                rows={sessions}
+                                searchText={(s) => [
+                                    formatDateId(s.session_date), s.age_group_name, s.start_time, s.end_time,
+                                    s.effective_location, s.location, s.notes, s.status === 'holiday' ? 'Libur' : s.status
+                                    === 'relocated' ? 'Pindah Tempat' : 'Sesuai Jadwal',
+                                ].join(' ')}
+                                header={
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                            <TableHead>Tanggal</TableHead>
+                                            <TableHead>KU</TableHead>
+                                            <TableHead>Jam</TableHead>
+                                            <TableHead>Lokasi</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                }
+                            >
+                                {(s, rowNumber) => (
+                                    <TableRow key={s.id}>
+                                        <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                        <TableCell className="font-medium tabular-nums">
+                                            {formatDateId(s.session_date)}
+                                        </TableCell>
+                                        <TableCell data-label="Kelompok umur">
+                                            <Badge variant="accent">{s.age_group_name}</Badge>
+                                        </TableCell>
+                                        <TableCell data-label="Jam" className="tabular-nums">
+                                            {s.start_time}
+                                            {s.end_time ? ` - ${s.end_time}` : ''}
+                                        </TableCell>
+                                        <TableCell data-label="Lokasi">
+                                            <div>{s.effective_location}</div>
+                                            {s.status === 'relocated' && (
+                                                <div className="text-xs text-slate-500">Rutin: {s.location}</div>
+                                            )}
+                                            {s.notes && (
+                                                <div className="text-xs text-slate-600">Catatan: {s.notes}</div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell data-label="Status">
+                                            {s.status === 'holiday' && <Badge variant="danger">Libur</Badge>}
+                                            {s.status === 'relocated' && <Badge variant="warning">Pindah Tempat</Badge>}
+                                            {s.status === 'scheduled' && <Badge variant="success">Sesuai Jadwal</Badge>}
+                                        </TableCell>
+                                        <TableCell data-actions="" className="text-right">
+                                            <Button type="button" variant="outline" size="sm" onClick={() => openEditSession(s)}>
+                                                Ubah Status
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </DataTable>
                         )}
                     </CardContent>
                 </Card>
@@ -324,49 +336,60 @@ export default function SchedulesIndex({
                                 Belum ada jadwal rutin.
                             </div>
                         ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>KU</TableHead>
-                                        <TableHead>Hari & Jam</TableHead>
-                                        <TableHead>Lokasi Rutin</TableHead>
-                                        <TableHead>Kontak Admin</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        {isAdmin && <TableHead className="text-right">Aksi</TableHead>}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {routineSchedules.map((sch) => (
-                                        <TableRow key={sch.id}>
-                                            <TableCell className="font-semibold">{sch.age_group_name}</TableCell>
-                                            <TableCell className="tabular-nums">
-                                                {dayLabel(sch.day_of_week)}, {sch.start_time}
-                                                {sch.end_time ? ` - ${sch.end_time}` : ''}
-                                            </TableCell>
-                                            <TableCell>{sch.location}</TableCell>
-                                            <TableCell>
-                                                <div>{sch.admin_contact_name}</div>
-                                                <div className="text-xs text-slate-600 tabular-nums">{sch.admin_contact_phone}</div>
-                                            </TableCell>
-                                            <TableCell>
-                                                {sch.is_active ? (
-                                                    <Badge variant="success">Aktif</Badge>
-                                                ) : (
-                                                    <Badge variant="default">Nonaktif</Badge>
-                                                )}
-                                            </TableCell>
-                                            {isAdmin && (
-                                                <TableCell className="text-right">
-                                                    <Button type="button" variant="outline" size="sm" onClick={() => openEditRoutine(sch)}>
-                                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                        <span>Ubah</span>
-                                                    </Button>
-                                                </TableCell>
-                                            )}
+                            <DataTable
+                                mobileCards
+                                label="jadwal rutin"
+                                rows={routineSchedules}
+                                searchText={(sch) => [
+                                    sch.age_group_name, dayLabel(sch.day_of_week), sch.start_time, sch.end_time,
+                                    sch.location, sch.admin_contact_name, sch.admin_contact_phone, sch.is_active ? 'Aktif'
+                                    : 'Nonaktif',
+                                ].join(' ')}
+                                header={
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                            <TableHead>KU</TableHead>
+                                            <TableHead>Hari & Jam</TableHead>
+                                            <TableHead>Lokasi Rutin</TableHead>
+                                            <TableHead>Kontak Admin</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            {isAdmin && <TableHead className="text-right">Aksi</TableHead>}
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                }
+                            >
+                                {(sch, rowNumber) => (
+                                    <TableRow key={sch.id}>
+                                        <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                        <TableCell className="font-semibold">{sch.age_group_name}</TableCell>
+                                        <TableCell data-label="Hari dan jam" className="tabular-nums">
+                                            {dayLabel(sch.day_of_week)}, {sch.start_time}
+                                            {sch.end_time ? ` - ${sch.end_time}` : ''}
+                                        </TableCell>
+                                        <TableCell data-label="Lokasi rutin">{sch.location}</TableCell>
+                                        <TableCell data-label="Kontak admin">
+                                            <div>{sch.admin_contact_name}</div>
+                                            <div className="text-xs text-slate-600 tabular-nums">{sch.admin_contact_phone}</div>
+                                        </TableCell>
+                                        <TableCell data-label="Status">
+                                            {sch.is_active ? (
+                                                <Badge variant="success">Aktif</Badge>
+                                            ) : (
+                                                <Badge variant="default">Nonaktif</Badge>
+                                            )}
+                                        </TableCell>
+                                        {isAdmin && (
+                                            <TableCell data-actions="" className="text-right">
+                                                <Button type="button" variant="outline" size="sm" onClick={() => openEditRoutine(sch)}>
+                                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Ubah</span>
+                                                </Button>
+                                            </TableCell>
+                                        )}
+                                    </TableRow>
+                                )}
+                            </DataTable>
                         )}
                     </CardContent>
                 </Card>
@@ -587,7 +610,7 @@ export default function SchedulesIndex({
                                 }
                                 className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
                             >
-                                <option value="scheduled">Sesuai Jadwal Rutin</option>
+                                <option value="scheduled">Sesuai Jadwal</option>
                                 <option value="holiday">Libur</option>
                                 <option value="relocated">Pindah Tempat</option>
                             </select>

@@ -48,7 +48,7 @@ TableHead.displayName = 'TableHead';
 
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
     ({ className, ...props }, ref) => (
-        <td ref={ref} className={cn('px-4 py-3 align-middle text-sm text-[#14213D]', className)} {...props} />
+        <td ref={ref} className={cn('px-4 py-3 align-middle text-sm text-primary', className)} {...props} />
     ),
 );
 TableCell.displayName = 'TableCell';

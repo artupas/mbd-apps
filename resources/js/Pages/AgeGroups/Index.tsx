@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface AgeGroupRow {
     id: number;
@@ -77,7 +78,7 @@ export default function AgeGroupsIndex({ ageGroups }: AgeGroupsIndexProps) {
 
     return (
         <AppLayout
-            title="Master Kelompok Umur (KU)"
+            title="Kelompok Umur (KU)"
             subtitle="Kelola kelompok umur, rentang usia untuk saran pendaftaran, dan status aktif."
             actions={
                 <Button type="button" variant="accent" onClick={openCreate}>
@@ -95,48 +96,58 @@ export default function AgeGroupsIndex({ ageGroups }: AgeGroupsIndexProps) {
                             Belum ada kelompok umur. Klik Tambah KU untuk membuat kelompok umur pertama.
                         </div>
                     ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Nama KU</TableHead>
-                                    <TableHead>Rentang Usia</TableHead>
-                                    <TableHead>Siswa Aktif</TableHead>
-                                    <TableHead>Pelatih</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Aksi</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {ageGroups.map((ag) => (
-                                    <TableRow key={ag.id}>
-                                        <TableCell className="font-semibold">{ag.name}</TableCell>
-                                        <TableCell className="tabular-nums">
-                                            {ag.min_age} - {ag.max_age} tahun
-                                        </TableCell>
-                                        <TableCell className="tabular-nums">{ag.active_students_count}</TableCell>
-                                        <TableCell className="tabular-nums">{ag.coaches_count}</TableCell>
-                                        <TableCell>
-                                            {ag.is_active ? (
-                                                <Badge variant="success">Aktif</Badge>
-                                            ) : (
-                                                <Badge variant="default">Nonaktif</Badge>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="inline-flex items-center gap-2">
-                                                <Button type="button" variant="outline" size="sm" onClick={() => openEdit(ag)}>
-                                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    <span>Ubah</span>
-                                                </Button>
-                                                <Button type="button" variant="outline" size="sm" onClick={() => toggleActive(ag)}>
-                                                    {ag.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                                                </Button>
-                                            </div>
-                                        </TableCell>
+                        <DataTable
+                            mobileCards
+                            label="kelompok usia"
+                            rows={ageGroups}
+                            searchText={(ag) => [
+                                ag.name, ag.min_age, '-', ag.max_age, 'tahun', ag.active_students_count,
+                                ag.coaches_count, ag.is_active ? 'Aktif' : 'Nonaktif',
+                            ].join(' ')}
+                            header={
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                        <TableHead>Nama KU</TableHead>
+                                        <TableHead>Rentang Usia</TableHead>
+                                        <TableHead>Siswa Aktif</TableHead>
+                                        <TableHead>Pelatih</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Aksi</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                            }
+                        >
+                            {(ag, rowNumber) => (
+                                <TableRow key={ag.id}>
+                                    <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                    <TableCell className="font-semibold">{ag.name}</TableCell>
+                                    <TableCell data-label="Rentang usia" className="tabular-nums">
+                                        {ag.min_age} - {ag.max_age} tahun
+                                    </TableCell>
+                                    <TableCell data-label="Siswa aktif" className="tabular-nums">{ag.active_students_count}</TableCell>
+                                    <TableCell data-label="Pelatih" className="tabular-nums">{ag.coaches_count}</TableCell>
+                                    <TableCell data-label="Status">
+                                        {ag.is_active ? (
+                                            <Badge variant="success">Aktif</Badge>
+                                        ) : (
+                                            <Badge variant="default">Nonaktif</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-actions="" className="text-right">
+                                        <div className="inline-flex items-center gap-2">
+                                            <Button type="button" variant="outline" size="sm" onClick={() => openEdit(ag)}>
+                                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Ubah</span>
+                                            </Button>
+                                            <Button type="button" variant="outline" size="sm" onClick={() => toggleActive(ag)}>
+                                                {ag.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </DataTable>
                     )}
                 </CardContent>
             </Card>

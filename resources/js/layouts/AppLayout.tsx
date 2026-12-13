@@ -1,9 +1,12 @@
+import { clubName } from '@/lib/club';
+import ClubLogo from '@/components/ClubLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    ChartColumn,
     CalendarDays,
     CheckSquare,
-    CreditCard,
+    ShoppingCart,
     ExternalLink,
     LayoutDashboard,
     LogOut,
@@ -35,8 +38,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     {
         title: 'Operasional',
         items: [
-            { label: 'Beranda', href: '/dashboard', icon: LayoutDashboard, matchPrefix: '/dashboard' },
+            { label: 'Dasbor Klub', href: '/dashboard', icon: LayoutDashboard, matchPrefix: '/dashboard' },
             { label: 'Absensi Harian', href: '/attendance', icon: CheckSquare, matchPrefix: '/attendance' },
+            { label: 'Rekap Absensi', href: '/rekap-absensi', icon: ChartColumn, matchPrefix: '/rekap-absensi' },
             { label: 'Jadwal Latihan', href: '/schedules', icon: CalendarDays, matchPrefix: '/schedules' },
             { label: 'Data Siswa', href: '/students', icon: Users, matchPrefix: '/students' },
         ],
@@ -44,7 +48,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     {
         title: 'Administrasi',
         items: [
-            { label: 'Pembayaran SPP', href: '/spp', icon: CreditCard, matchPrefix: '/spp', adminOnly: true },
+            { label: 'Bayar SPP', href: '/bayar-spp', icon: ShoppingCart, matchPrefix: '/bayar-spp', adminOnly: true },
             { label: 'Kelompok Umur', href: '/age-groups', icon: ShieldCheck, matchPrefix: '/age-groups', adminOnly: true },
             { label: 'Pelatih', href: '/coaches', icon: UserCheck, matchPrefix: '/coaches', adminOnly: true },
         ],
@@ -54,6 +58,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 export default function AppLayout({ title, subtitle, actions, children }: AppLayoutProps) {
     const { auth, flash } = usePage<SharedProps>().props;
     const currentUrl = usePage().url;
+    const path = currentUrl.split('?')[0];
+    const showShortcuts = !path.startsWith('/bayar-spp/') && path !== '/students/create';
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const user = auth.user;
@@ -77,17 +83,20 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
     const renderNavContent = (onNavigate?: () => void) => (
         <div className="flex h-full flex-col justify-between">
             <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
-                    <div>
-                        <p className="text-sm font-bold tracking-tight text-[#14213D]">MBD Basket</p>
-                        <p className="text-xs text-slate-600">Administrasi Kelas</p>
-                    </div>
+                <div className="club-banner flex items-center justify-between px-4 py-4 text-white">
+                    <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3">
+                        <ClubLogo className="size-14" />
+                        <div>
+                            <p className="text-sm font-extrabold leading-tight tracking-tight">{clubName}</p>
+                            <p className="mt-1 text-xs text-sky-100">Operasional Klub</p>
+                        </div>
+                    </Link>
                     {onNavigate && (
                         <button
                             type="button"
                             onClick={onNavigate}
                             aria-label="Tutup menu navigasi"
-                            className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+                            className="rounded-md p-2 text-white hover:bg-white/10 lg:hidden"
                         >
                             <X className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -114,14 +123,14 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                                                     className={cn(
                                                         'flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                                                         active
-                                                            ? 'bg-[#14213D] text-white'
-                                                            : 'text-[#14213D] hover:bg-slate-100',
+                                                            ? 'bg-primary text-white shadow-[inset_3px_0_0_var(--color-skyline)]'
+                                                            : 'text-primary hover:bg-slate-100',
                                                     )}
                                                 >
                                                     <Icon
                                                         className={cn(
                                                             'h-4 w-4 shrink-0',
-                                                            active ? 'text-[#FB923C]' : 'text-slate-500',
+                                                            active ? 'text-skyline' : 'text-slate-500',
                                                         )}
                                                         aria-hidden="true"
                                                     />
@@ -141,9 +150,9 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                             href="/jadwal"
                             target="_blank"
                             rel="noreferrer"
-                            className="flex min-h-[44px] items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-[#C2410C] hover:bg-[#C2410C]/10"
+                            className="flex min-h-[44px] items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-court hover:bg-accent/10"
                         >
-                            <span>Lihat Jadwal Publik</span>
+                            <span>Jadwal Latihan Publik</span>
                             <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                         </a>
                     </div>
@@ -152,7 +161,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
 
             <div className="border-t border-slate-200 p-4">
                 <div className="mb-3">
-                    <p className="truncate text-sm font-semibold text-[#14213D]">{user?.name}</p>
+                    <p className="truncate text-sm font-semibold text-primary">{user?.name}</p>
                     <p className="text-xs text-slate-600">
                         {user?.role === 'admin' ? 'Admin' : 'Pelatih'}
                     </p>
@@ -160,7 +169,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                 <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#14213D] hover:bg-slate-50"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-primary hover:bg-slate-50"
                 >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     <span>Keluar</span>
@@ -170,7 +179,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
     );
 
     return (
-        <div className="min-h-screen bg-[#FAF9F6] text-[#14213D]">
+        <div className="min-h-screen bg-background text-primary [--mobile-nav-height:calc(4rem+1px+env(safe-area-inset-bottom))]">
             {/* Mobile top bar */}
             <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
                 <button
@@ -178,25 +187,45 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                     onClick={() => setMobileOpen(true)}
                     aria-label="Buka menu navigasi"
                     aria-expanded={mobileOpen}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-[#14213D] hover:bg-slate-50"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-primary hover:bg-slate-50"
                 >
                     <Menu className="h-5 w-5" aria-hidden="true" />
                 </button>
-                <span className="text-sm font-bold text-[#14213D]">MBD Basket</span>
+                <Link href="/dashboard" className="flex items-center gap-2 text-sm font-bold"><ClubLogo className="size-10" /> MBD</Link>
                 <span className="text-xs font-medium text-slate-600">
                     {user?.role === 'admin' ? 'Admin' : 'Pelatih'}
                 </span>
             </header>
 
+            {showShortcuts && (
+                <nav aria-label="Akses cepat" className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-3px_16px_#032b510d] lg:hidden">
+                    {[
+                        { href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard },
+                        { href: '/attendance', label: 'Absensi', icon: CheckSquare },
+                        { href: '/schedules', label: 'Jadwal', icon: CalendarDays },
+                        { href: '/students', label: 'Siswa', icon: Users },
+                    ].map(({ href, label, icon: Icon }) => (
+                        <Link key={href} href={href} aria-current={path.startsWith(href) ? 'page' : undefined}
+                            className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-semibold text-slate-600 aria-[current=page]:border-court aria-[current=page]:bg-sky-50 aria-[current=page]:text-court">
+                            <Icon size={20} />{label}
+                        </Link>
+                    ))}
+                    <button type="button" onClick={() => setMobileOpen(true)}
+                        className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-slate-600">
+                        <Menu size={20} />Menu
+                    </button>
+                </nav>
+            )}
+
             {/* Mobile drawer */}
             {mobileOpen && (
                 <div className="fixed inset-0 z-50 flex lg:hidden">
                     <div
-                        className="fixed inset-0 bg-[#14213D]/50"
+                        className="fixed inset-0 bg-primary/50"
                         onClick={() => setMobileOpen(false)}
                         aria-hidden="true"
                     />
-                    <aside className="relative z-10 w-72 max-w-[85vw] bg-white shadow-xl">
+                    <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl">
                         {renderNavContent(() => setMobileOpen(false))}
                     </aside>
                 </div>
@@ -214,7 +243,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                 <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
                     <div className="mb-6 flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#14213D]">{title}</h1>
+                            <h1 className="text-2xl font-bold tracking-tight text-primary">{title}</h1>
                             {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
                         </div>
                         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -239,6 +268,7 @@ export default function AppLayout({ title, subtitle, actions, children }: AppLay
                     )}
 
                     {children}
+                    {showShortcuts && <div aria-hidden className="h-[var(--mobile-nav-height)] lg:hidden" />}
                 </main>
             </div>
         </div>

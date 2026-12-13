@@ -12,6 +12,7 @@ class SppPayment extends Model
         'student_id',
         'payment_date',
         'total_amount',
+        'method',
         'notes',
         'recorded_by',
     ];

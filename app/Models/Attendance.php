@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Attendance extends Model
@@ -30,6 +31,11 @@ class Attendance extends Model
     public function coach(): BelongsTo
     {
         return $this->belongsTo(Coach::class);
+    }
+
+    public function assistants(): BelongsToMany
+    {
+        return $this->belongsToMany(Coach::class, 'attendance_assistants');
     }
 
     public function entries(): HasMany

@@ -13,6 +13,7 @@ use App\Models\TrainingSchedule;
 use App\Models\TrainingSession;
 use App\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\AgeGroupStudentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -22,10 +23,15 @@ class BasketballAppTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $coachKu9User;
+
     private Coach $coachKu9;
+
     private AgeGroup $ku9;
+
     private AgeGroup $ku12;
+
     private AgeGroup $ku15;
 
     protected function setUp(): void
@@ -77,7 +83,7 @@ class BasketballAppTest extends TestCase
             'effective_from' => Carbon::today()->toDateString(),
         ]);
 
-        $this->get('/jadwal?ku=' . $this->ku12->id)
+        $this->get('/jadwal?ku='.$this->ku12->id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Public/Schedule')
@@ -117,8 +123,8 @@ class BasketballAppTest extends TestCase
             'start_date' => '2026-06-01',
         ]);
 
-        $this->get('/students/' . $studentKu15->id)->assertForbidden();
-        $this->get('/attendance?age_group_id=' . $this->ku15->id)->assertForbidden();
+        $this->get('/students/'.$studentKu15->id)->assertForbidden();
+        $this->get('/attendance?age_group_id='.$this->ku15->id)->assertForbidden();
 
         $sessionKu15 = TrainingSession::create([
             'age_group_id' => $this->ku15->id,
@@ -128,7 +134,7 @@ class BasketballAppTest extends TestCase
             'status' => 'scheduled',
         ]);
 
-        $this->put('/schedules/sessions/' . $sessionKu15->id, [
+        $this->put('/schedules/sessions/'.$sessionKu15->id, [
             'status' => 'holiday',
         ])->assertForbidden();
     }
@@ -152,7 +158,7 @@ class BasketballAppTest extends TestCase
         ]);
 
         $student = Student::where('full_name', 'Rafi Pratama')->firstOrFail();
-        $response->assertRedirect('/students/' . $student->id);
+        $response->assertRedirect('/students/'.$student->id);
         $this->assertSame('081234567890', $student->parent_phone);
         $this->assertSame($this->ku15->id, $student->currentMembership->age_group_id);
 
@@ -230,11 +236,39 @@ class BasketballAppTest extends TestCase
                 ->has('participants', 12)
             );
 
+        $assistant = Coach::create(['name' => 'Asisten', 'phone' => '081200000013', 'is_active' => true]);
+        $assistant->ageGroups()->attach($this->ku12->id);
+        $inactive = Coach::create(['name' => 'Nonaktif', 'phone' => '081200000014', 'is_active' => false]);
+        $inactive->ageGroups()->attach($this->ku12->id);
+        $team = ['training_session_id' => $sessionJune28->id, 'coach_id' => $coach12->id];
+
+        $this->post('/attendance', [
+            'training_session_id' => $sessionJune28->id,
+            'coach_id' => null,
+            'assistant_ids' => [],
+        ])->assertSessionHasErrors('coach_id');
+        foreach ([[$coach12->id], [$assistant->id, $assistant->id], [$inactive->id]] as $invalid) {
+            $this->post('/attendance', $team + ['assistant_ids' => $invalid])->assertSessionHasErrors();
+        }
+        $this->assertDatabaseCount('attendances', 0);
+
+        $this->post('/attendance', [
+            'training_session_id' => $sessionJune28->id,
+            'assistant_ids' => [$assistant->id],
+        ])->assertSessionHasNoErrors();
+        $this->assertNull($sessionJune28->attendance()->sole()->coach_id);
+        $this->assertDatabaseHas('attendance_assistants', ['coach_id' => $assistant->id]);
+
+        $this->post('/attendance', $team)->assertSessionHasNoErrors();
+        $this->assertSame($coach12->id, $sessionJune28->attendance()->sole()->coach_id);
+        $this->assertDatabaseCount('attendance_assistants', 0);
+
         // Mark 9 present
         $presentIds = collect($students)->take(9)->pluck('id')->all();
         $this->post('/attendance', [
             'training_session_id' => $sessionJune28->id,
             'coach_id' => $coach12->id,
+            'assistant_ids' => [$assistant->id, $this->coachKu9->id],
             'present_student_ids' => $presentIds,
         ])->assertRedirect();
 
@@ -242,15 +276,23 @@ class BasketballAppTest extends TestCase
         $this->assertSame(9, $attendance->entries()->where('status', 'present')->count());
         $this->assertSame(3, $attendance->entries()->where('status', 'absent')->count());
 
+        $this->get("/attendance?date=2026-06-28&age_group_id={$this->ku12->id}&session_id={$sessionJune28->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('existingAttendance.coach_id', $coach12->id)
+                ->has('existingAttendance.assistant_ids', 2));
+
         // Re-submitting correction updates same record (no duplicate)
         $this->post('/attendance', [
             'training_session_id' => $sessionJune28->id,
             'coach_id' => $coach12->id,
+            'assistant_ids' => [$assistant->id],
             'present_student_ids' => collect($students)->take(10)->pluck('id')->all(),
         ])->assertRedirect();
 
         $this->assertSame(1, Attendance::where('training_session_id', $sessionJune28->id)->count());
         $this->assertSame(10, $attendance->entries()->where('status', 'present')->count());
+
+        $this->assertSame([$assistant->id], $attendance->assistants()->allRelatedIds()->all());
 
         // Holiday session blocks new attendance
         $holidaySession = TrainingSession::create([
@@ -264,8 +306,44 @@ class BasketballAppTest extends TestCase
         $this->post('/attendance', [
             'training_session_id' => $holidaySession->id,
             'coach_id' => $coach12->id,
+            'assistant_ids' => [$assistant->id],
             'present_student_ids' => [],
         ])->assertSessionHasErrors('training_session_id');
+    }
+
+    public function test_attendance_report_counts_recorded_sessions_by_role_and_limits_coach_access(): void
+    {
+        $this->seed(AgeGroupStudentSeeder::class);
+        $student = Student::whereHas('currentMembership', fn ($query) => $query->where('age_group_id', $this->ku12->id))->firstOrFail();
+        $head = Coach::create(['name' => 'Andi', 'phone' => '081200000011', 'is_active' => true]);
+        $head->ageGroups()->attach($this->ku12);
+        $this->actingAs($this->admin);
+        $date = today()->toDateString();
+        foreach (['08:00', '10:00', '12:00'] as $index => $time) {
+            $session = TrainingSession::create([
+                'age_group_id' => $this->ku12->id, 'session_date' => $date,
+                'start_time' => $time, 'location' => 'GOR', 'status' => 'scheduled',
+            ]);
+            if ($index < 2) {
+                $this->post('/attendance', [
+                    'training_session_id' => $session->id,
+                    'coach_id' => $index === 0 ? $head->id : null,
+                    'assistant_ids' => [$this->coachKu9->id],
+                    'present_student_ids' => $index === 0 ? [$student->id] : [],
+                ])->assertSessionHasNoErrors();
+            }
+        }
+
+        $url = "/rekap-absensi?from={$date}&to={$date}";
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->component('Attendance/Report')->where('sessionCount', 2)
+            ->has('students', 20)->where('students.0.present', 1)->where('students.0.absent', 1)
+            ->has('students.0.sessions', 2)->where('coaches.0.head', 1)->where('coaches.1.assistant', 2));
+        $this->get($url.'&age_group_id='.$this->ku15->id)->assertInertia(fn (Assert $page) => $page->where('sessionCount', 0));
+        $this->get('/rekap-absensi?from=2026-02-02&to=2026-02-01')->assertSessionHasErrors('to');
+        $this->actingAs($this->coachKu9User)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('students', 0)->has('coaches', 0));
+        $this->get($url.'&age_group_id='.$this->ku12->id)->assertForbidden();
     }
 
     public function test_two_sessions_same_date_and_relocated_override_only_affects_selected_date(): void
@@ -288,7 +366,7 @@ class BasketballAppTest extends TestCase
         ]);
 
         // Load public schedule so sessions materialize
-        $this->get('/jadwal?ku=' . $this->ku12->id)->assertOk();
+        $this->get('/jadwal?ku='.$this->ku12->id)->assertOk();
 
         $session1 = TrainingSession::where('age_group_id', $this->ku12->id)
             ->whereDate('session_date', $saturday1->toDateString())
@@ -311,7 +389,7 @@ class BasketballAppTest extends TestCase
         );
 
         // Relocate only session1
-        $this->put('/schedules/sessions/' . $session1->id, [
+        $this->put('/schedules/sessions/'.$session1->id, [
             'status' => 'relocated',
             'override_location' => 'GOR Pengganti Sementara',
         ])->assertRedirect();
@@ -322,6 +400,41 @@ class BasketballAppTest extends TestCase
 
         $this->assertSame('GOR Pengganti Sementara', $session1->fresh()->effectiveLocation());
         $this->assertSame('GOR Rutin', $session2->fresh()->effectiveLocation());
+    }
+
+    public function test_checkout_records_one_payment_and_rejects_overpayment(): void
+    {
+        $this->seed(AgeGroupStudentSeeder::class);
+        $student = Student::firstOrFail();
+        $url = "/bayar-spp/{$student->id}";
+        $this->actingAs($this->coachKu9User)->get($url)->assertForbidden();
+        $this->actingAs($this->admin)->get('/bayar-spp')->assertInertia(fn (Assert $page) => $page->component('Spp/ChooseStudent'));
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->component('Spp/Checkout'));
+        $fee = SppSetting::currentFee();
+        $data = [
+            'payment_date' => '2026-12-01',
+            'method' => 'Transfer',
+            'total_amount' => $fee + 1000,
+            'allocations' => [
+                ['year' => 2026, 'month' => 12, 'amount' => 1000],
+                ['year' => 2027, 'month' => 1, 'amount' => $fee],
+            ],
+        ];
+        $this->post($url, [...$data, 'method' => 'QRIS'])->assertSessionHasErrors('method');
+        $this->post($url, $data)->assertRedirect();
+        $payment = $student->sppPayments()->sole();
+        $this->assertSame('Transfer', $payment->method);
+        $this->get("/bayar-spp/bukti/{$payment->id}")->assertInertia(fn (Assert $page) => $page
+            ->component('Spp/Receipt')->has('payment.allocations', 2)->where('payment.total_amount', $fee + 1000));
+        $this->post($url, $data)->assertSessionHasErrors('allocations');
+        $this->assertDatabaseCount('spp_payments', 1);
+        $this->assertDatabaseCount('spp_payment_allocations', 2);
+        $this->get("/students/{$student->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('payments.0.method', 'Transfer')
+            ->where('payments.0.total_amount', $fee + 1000)
+            ->has('payments.0.allocations', 2));
+        $this->actingAs($this->coachKu9User)->get("/students/{$student->id}")
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->missing('payments'));
     }
 
     public function test_spp_non_consecutive_months_partial_accumulation_and_cross_year(): void

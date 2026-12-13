@@ -4,10 +4,10 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import type { ComponentType } from 'react';
 
-const appName = import.meta.env.VITE_APP_NAME || 'MBD Basket';
+import { clubName } from '@/lib/club';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} | ${appName}` : appName),
+    title: (title) => (title ? `${title} | ${clubName}` : clubName),
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.tsx`,
@@ -19,6 +19,6 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#C2410C',
+        color: '#CF103D',
     },
 });

@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatDateId, formatRupiah, monthNameId } from '@/lib/utils';
+import { DataTable } from '@/components/ui/data-table';
+import { TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatRupiah, monthNameId } from '@/lib/utils';
 
 interface BillRow {
     id: number;
@@ -26,19 +27,6 @@ interface BillRow {
     remaining_amount: number;
     status: 'Belum Bayar' | 'Sebagian' | 'Lunas';
     notes: string | null;
-}
-
-interface PaymentRow {
-    id: number;
-    payment_date: string;
-    total_amount: number;
-    notes: string | null;
-    allocations: {
-        id: number;
-        year: number;
-        month: number;
-        amount: number;
-    }[];
 }
 
 interface SppShowProps {
@@ -52,7 +40,6 @@ interface SppShowProps {
     };
     defaultMonthlyFee: number;
     bills: BillRow[];
-    payments: PaymentRow[];
     defaultPaymentDate: string;
 }
 
@@ -67,7 +54,6 @@ export default function SppShow({
     student,
     defaultMonthlyFee,
     bills,
-    payments,
     defaultPaymentDate,
 }: SppShowProps) {
     const currentYear = new Date().getFullYear();
@@ -304,7 +290,7 @@ export default function SppShow({
 
                             {/* Month Selector Controls */}
                             <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-3">
-                                <p className="text-sm font-semibold text-[#14213D]">Pilih Bulan & Tahun Tagihan</p>
+                                <p className="text-sm font-semibold text-primary">Pilih Bulan & Tahun Tagihan</p>
                                 <div className="flex flex-wrap items-end gap-3">
                                     <div className="space-y-1">
                                         <Label htmlFor="pick-month">Bulan</Label>
@@ -345,7 +331,7 @@ export default function SppShow({
                             {/* Allocations Table */}
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-sm font-semibold text-[#14213D]">Rincian Alokasi Per Bulan</p>
+                                    <p className="text-sm font-semibold text-primary">Rincian Alokasi Per Bulan</p>
                                     <p className="text-sm tabular-nums">
                                         Jumlah Alokasi:{' '}
                                         <strong className={allocationMismatch ? 'text-red-700' : 'text-emerald-800'}>
@@ -373,7 +359,7 @@ export default function SppShow({
                                                     className="flex flex-col justify-between gap-3 p-3 sm:flex-row sm:items-center"
                                                 >
                                                     <div>
-                                                        <p className="font-semibold text-[#14213D]">
+                                                        <p className="font-semibold text-primary">
                                                             {monthNameId(item.month)} {item.year}
                                                         </p>
                                                         <p className="text-xs text-slate-600 tabular-nums">
@@ -435,99 +421,59 @@ export default function SppShow({
                                 Belum ada tagihan tercatat untuk siswa ini.
                             </div>
                         ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Periode</TableHead>
-                                        <TableHead>Nominal Tagihan</TableHead>
-                                        <TableHead>Terbayar</TableHead>
-                                        <TableHead>Sisa</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Aksi</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {bills.map((bill) => (
-                                        <TableRow key={bill.id}>
-                                            <TableCell className="font-semibold">
-                                                {monthNameId(bill.month)} {bill.year}
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">{formatRupiah(bill.amount)}</TableCell>
-                                            <TableCell className="tabular-nums">{formatRupiah(bill.paid_amount)}</TableCell>
-                                            <TableCell className="tabular-nums font-medium">
-                                                {formatRupiah(bill.remaining_amount)}
-                                            </TableCell>
-                                            <TableCell>{statusBadge(bill.status)}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        openCustomizeBill(bill.year, bill.month, bill.amount, bill.notes ?? '')
-                                                    }
-                                                >
-                                                    Sesuaikan Nominal
-                                                </Button>
-                                            </TableCell>
+                            <DataTable
+                                label="tagihan"
+                                rows={bills}
+                                searchText={(bill) => [
+                                    monthNameId(bill.month), bill.year, bill.status, bill.amount, bill.paid_amount,
+                                    bill.remaining_amount, formatRupiah(bill.amount), formatRupiah(bill.paid_amount),
+                                    formatRupiah(bill.remaining_amount),
+                                ].join(' ')}
+                                header={
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead scope="col" className="w-14 text-center">No.</TableHead>
+                                            <TableHead>Periode</TableHead>
+                                            <TableHead>Nominal Tagihan</TableHead>
+                                            <TableHead>Terbayar</TableHead>
+                                            <TableHead>Sisa</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                }
+                            >
+                                {(bill, rowNumber) => (
+                                    <TableRow key={bill.id}>
+                                        <TableCell className="text-center tabular-nums text-slate-500">{rowNumber}</TableCell>
+                                        <TableCell className="font-semibold">
+                                            {monthNameId(bill.month)} {bill.year}
+                                        </TableCell>
+                                        <TableCell className="tabular-nums">{formatRupiah(bill.amount)}</TableCell>
+                                        <TableCell className="tabular-nums">{formatRupiah(bill.paid_amount)}</TableCell>
+                                        <TableCell className="tabular-nums font-medium">
+                                            {formatRupiah(bill.remaining_amount)}
+                                        </TableCell>
+                                        <TableCell>{statusBadge(bill.status)}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    openCustomizeBill(bill.year, bill.month, bill.amount, bill.notes ?? '')
+                                                }
+                                            >
+                                                Sesuaikan Nominal
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </DataTable>
                         )}
                     </CardContent>
                 </Card>
 
-                {/* Payment Transactions History */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Riwayat Transaksi Pembayaran</CardTitle>
-                        <CardDescription>
-                            Riwayat pembayaran tetap melekat pada siswa meskipun siswa berpindah kelompok umur.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        {payments.length === 0 ? (
-                            <div className="p-6 text-center text-sm text-slate-600">
-                                Belum ada transaksi pembayaran.
-                            </div>
-                        ) : (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tanggal Bayar</TableHead>
-                                        <TableHead>Total</TableHead>
-                                        <TableHead>Rincian Alokasi</TableHead>
-                                        <TableHead>Catatan</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {payments.map((p) => (
-                                        <TableRow key={p.id}>
-                                            <TableCell className="font-medium tabular-nums">
-                                                {formatDateId(p.payment_date)}
-                                            </TableCell>
-                                            <TableCell className="font-semibold tabular-nums">
-                                                {formatRupiah(p.total_amount)}
-                                            </TableCell>
-                                            <TableCell>
-                                                <ul className="space-y-1 text-xs">
-                                                    {p.allocations.map((a) => (
-                                                        <li key={a.id} className="tabular-nums">
-                                                            {monthNameId(a.month)} {a.year}:{' '}
-                                                            <strong>{formatRupiah(a.amount)}</strong>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </TableCell>
-                                            <TableCell>{p.notes ?? '-'}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        )}
-                    </CardContent>
-                </Card>
             </div>
 
             {/* Customize Bill Dialog */}
