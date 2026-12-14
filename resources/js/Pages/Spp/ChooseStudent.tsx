@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
@@ -25,11 +26,13 @@ export default function ChooseStudent({ students }: { students: Student[] }) {
             <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between gap-2 border-b p-4">
                     <h2 className="font-semibold">Pilih siswa</h2>
-                    <select aria-label="Kelompok umur" value={group} onChange={(event) => setGroup(event.target.value)}
-                        className="rounded-md border border-slate-300 bg-white p-2 text-sm">
-                        <option value="">Semua KU</option>
-                        {groups.map((name) => <option key={name}>{name}</option>)}
-                    </select>
+                    <ResponsiveSelect
+                        label="Kelompok umur"
+                        className="w-1/2 max-w-48"
+                        value={group}
+                        onValueChange={(nextValue) => setGroup(nextValue)}
+                        options={[{ value: '', label: 'Semua KU' }, ...groups.map((name) => ({ value: name, label: name }))]}
+                    />
                 </div>
                 <DataTable
                     mobileCards

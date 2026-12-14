@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Check, Plus, ShoppingCart, X } from 'lucide-react';
@@ -76,10 +77,13 @@ export default function Checkout({ student, bills, defaultMonthlyFee, defaultPay
                 {!review ? (
                     <section>
                         <div className="mb-4 flex items-center justify-between">
-                            <select aria-label="Tahun tagihan" className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold"
-                                value={year} onChange={(event) => setYear(Number(event.target.value))}>
-                                {Array.from({ length: 81 }, (_, i) => <option key={i}>{2020 + i}</option>)}
-                            </select>
+                            <ResponsiveSelect
+                                label="Tahun tagihan"
+                                className="w-28 font-semibold"
+                                value={year}
+                                onValueChange={(nextValue) => setYear(Number(nextValue))}
+                                options={Array.from({ length: 81 }, (_, i) => ({ value: 2020 + i, label: String(2020 + i) }))}
+                            />
                             <Button variant="outline" disabled={!available.length} onClick={() => add(available)}>Pilih semua bulan</Button>
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">

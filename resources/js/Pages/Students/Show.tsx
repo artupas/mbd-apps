@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRightLeft, CreditCard, Pencil } from 'lucide-react';
@@ -442,22 +443,14 @@ export default function StudentsShow({ student, activeAgeGroups, payments = [] }
                     <form onSubmit={submitTransfer} className="space-y-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="transfer-ku">Kelompok Umur Tujuan</Label>
-                            <select
+                            <ResponsiveSelect
+                                label="KU tujuan"
                                 id="transfer-ku"
                                 value={transferForm.data.age_group_id}
-                                onChange={(e) => transferForm.setData('age_group_id', e.target.value)}
+                                onValueChange={(nextValue) => transferForm.setData('age_group_id', nextValue)}
                                 required
-                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-[40px]"
-                            >
-                                <option value="">Pilih KU tujuan...</option>
-                                {activeAgeGroups
-                                    .filter((ag) => ag.id !== student.current_age_group?.id)
-                                    .map((ag) => (
-                                        <option key={ag.id} value={ag.id}>
-                                            {ag.name}
-                                        </option>
-                                    ))}
-                            </select>
+                                options={[{ value: '', label: 'Pilih KU tujuan...' }, ...activeAgeGroups.filter((group) => group.id !== student.current_age_group?.id).map((group) => ({ value: group.id, label: group.name }))]}
+                            />
                             {transferForm.errors.age_group_id && (
                                 <p className="text-xs font-medium text-red-700">{transferForm.errors.age_group_id}</p>
                             )}

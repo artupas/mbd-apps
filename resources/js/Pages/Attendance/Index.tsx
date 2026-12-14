@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
@@ -119,7 +120,7 @@ export default function AttendanceIndex({
             <div className="space-y-3">
                 {/* Filter Bar */}
                 <Card>
-                    <CardContent className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3">
+                    <CardContent className="grid grid-cols-1 gap-3 p-3 min-[25rem]:grid-cols-2 sm:grid-cols-3">
                         <div className="space-y-1.5">
                             <Label htmlFor="att-date">Tanggal Latihan</Label>
                             <Input
@@ -132,40 +133,25 @@ export default function AttendanceIndex({
 
                         <div className="space-y-1.5">
                             <Label htmlFor="att-ku">Kelompok Umur</Label>
-                            <select
+                            <ResponsiveSelect
+                                label="Kelompok umur"
                                 id="att-ku"
                                 value={filters.age_group_id ? String(filters.age_group_id) : ''}
-                                onChange={(e) => navigateFilters(filters.date, e.target.value)}
-                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-[40px]"
-                            >
-                                {ageGroups.map((ag) => (
-                                    <option key={ag.id} value={ag.id}>
-                                        {ag.name}
-                                    </option>
-                                ))}
-                            </select>
+                                onValueChange={(nextValue) => navigateFilters(filters.date, nextValue)}
+                                options={ageGroups.map((group) => ({ value: group.id, label: group.name }))}
+                            />
                         </div>
 
-                        <div className="col-span-2 space-y-1.5 sm:col-span-1">
+                        <div className="min-[25rem]:col-span-2 space-y-1.5 sm:col-span-1">
                             <Label htmlFor="att-session">Sesi Latihan</Label>
-                            <select
+                            <ResponsiveSelect
+                                label="Sesi latihan"
                                 id="att-session"
                                 value={selectedSession ? String(selectedSession.id) : ''}
-                                onChange={(e) => navigateFilters(filters.date, filters.age_group_id, e.target.value)}
+                                onValueChange={(nextValue) => navigateFilters(filters.date, filters.age_group_id, nextValue)}
                                 disabled={sessions.length === 0}
-                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-[40px]"
-                            >
-                                {sessions.length === 0 ? (
-                                    <option value="">Tidak ada sesi pada tanggal ini</option>
-                                ) : (
-                                    sessions.map((s) => (
-                                        <option key={s.id} value={s.id}>
-                                            {s.start_time}
-                                            {s.end_time ? `-${s.end_time}` : ''} | {s.attendance_status}
-                                        </option>
-                                    ))
-                                )}
-                            </select>
+                                options={sessions.length ? sessions.map((session) => ({ value: session.id, label: `${session.start_time}${session.end_time ? '-' + session.end_time : ''} | ${session.attendance_status}` })) : [{ value: '', label: 'Tidak ada sesi pada tanggal ini' }]}
+                            />
                         </div>
                     </CardContent>
                 </Card>
@@ -210,15 +196,16 @@ export default function AttendanceIndex({
                                             <legend className="text-sm text-slate-600">Pilih minimal satu pelatih, baik Head Coach maupun Asisten Coach.</legend>
                                             <div className="grid gap-1.5 sm:max-w-sm">
                                                 <Label htmlFor="att-coach">Head Coach</Label>
-                                                <select id="att-coach" value={data.coach_id ?? ''}
-                                                    className="min-h-12 w-full rounded-lg border bg-white px-3"
-                                                    onChange={(event) => {
-                                                        const id = Number(event.target.value) || null;
+                                                <ResponsiveSelect
+                                                    label="Head Coach"
+                                                    id="att-coach"
+                                                    value={data.coach_id ?? ''}
+                                                    onValueChange={(nextValue) => {
+                                                        const id = Number(nextValue) || null;
                                                         setData({ ...data, coach_id: id, assistant_ids: data.assistant_ids.filter((value) => value !== id) });
-                                                    }}>
-                                                    <option value="">Tanpa Head Coach</option>
-                                                    {coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}
-                                                </select>
+                                                    }}
+                                                    options={[{ value: '', label: 'Tanpa Head Coach' }, ...coaches.map((coach) => ({ value: coach.id, label: coach.name }))]}
+                                                />
                                             </div>
                                             <p className="text-sm font-semibold">Asisten Coach</p>
                                             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

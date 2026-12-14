@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CalendarPlus, Check, Copy, Pencil, Plus } from 'lucide-react';
@@ -229,21 +230,16 @@ export default function SchedulesIndex({
             <Head title="Jadwal Latihan" />
 
             <div className="space-y-6">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Label htmlFor="filter-ku">Filter KU:</Label>
-                    <select
+                    <ResponsiveSelect
+                        label="Kelompok umur"
+                        className="sm:w-52"
                         id="filter-ku"
                         value={selectedKuId ? String(selectedKuId) : ''}
-                        onChange={(e) => filterByKu(e.target.value)}
-                        className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary"
-                    >
-                        <option value="">Semua KU</option>
-                        {ageGroups.map((ag) => (
-                            <option key={ag.id} value={ag.id}>
-                                {ag.name}
-                            </option>
-                        ))}
-                    </select>
+                        onValueChange={(nextValue) => filterByKu(nextValue)}
+                        options={[{ value: '', label: 'Semua KU' }, ...ageGroups.map((group) => ({ value: group.id, label: group.name }))]}
+                    />
                 </div>
 
                 {/* Upcoming Sessions */}
@@ -406,36 +402,26 @@ export default function SchedulesIndex({
                         {!editingRoutine && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="sch-ku">Kelompok Umur</Label>
-                                <select
+                                <ResponsiveSelect
+                                    label="Kelompok umur"
                                     id="sch-ku"
                                     value={routineForm.data.age_group_id}
-                                    onChange={(e) => routineForm.setData('age_group_id', e.target.value)}
+                                    onValueChange={(nextValue) => routineForm.setData('age_group_id', nextValue)}
                                     required
-                                    className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                                >
-                                    {ageGroups.map((ag) => (
-                                        <option key={ag.id} value={ag.id}>
-                                            {ag.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={ageGroups.map((group) => ({ value: group.id, label: group.name }))}
+                                />
                             </div>
                         )}
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div className="space-y-1.5">
                                 <Label htmlFor="sch-day">Hari</Label>
-                                <select
+                                <ResponsiveSelect
+                                    label="Hari"
                                     id="sch-day"
                                     value={routineForm.data.day_of_week}
-                                    onChange={(e) => routineForm.setData('day_of_week', e.target.value)}
-                                    className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                                >
-                                    {DAYS.map((d) => (
-                                        <option key={d.value} value={d.value}>
-                                            {d.label}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onValueChange={(nextValue) => routineForm.setData('day_of_week', nextValue)}
+                                    options={DAYS}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="sch-start">Jam Mulai</Label>
@@ -511,18 +497,13 @@ export default function SchedulesIndex({
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="ex-ku">Kelompok Umur</Label>
-                                <select
+                                <ResponsiveSelect
+                                    label="Kelompok umur"
                                     id="ex-ku"
                                     value={extraSessionForm.data.age_group_id}
-                                    onChange={(e) => extraSessionForm.setData('age_group_id', e.target.value)}
-                                    className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                                >
-                                    {ageGroups.map((ag) => (
-                                        <option key={ag.id} value={ag.id}>
-                                            {ag.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onValueChange={(nextValue) => extraSessionForm.setData('age_group_id', nextValue)}
+                                    options={ageGroups.map((group) => ({ value: group.id, label: group.name }))}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="ex-date">Tanggal Sesi</Label>
@@ -599,21 +580,18 @@ export default function SchedulesIndex({
                     <form onSubmit={submitSessionStatus} className="space-y-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="sess-status">Status Sesi</Label>
-                            <select
+                            <ResponsiveSelect
+                                label="Status sesi"
                                 id="sess-status"
                                 value={sessionForm.data.status}
-                                onChange={(e) =>
+                                onValueChange={(nextValue) =>
                                     sessionForm.setData(
                                         'status',
-                                        e.target.value as 'scheduled' | 'holiday' | 'relocated',
+                                        nextValue as 'scheduled' | 'holiday' | 'relocated',
                                     )
                                 }
-                                className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                            >
-                                <option value="scheduled">Sesuai Jadwal</option>
-                                <option value="holiday">Libur</option>
-                                <option value="relocated">Pindah Tempat</option>
-                            </select>
+                                options={[{ value: 'scheduled', label: 'Sesuai Jadwal' }, { value: 'holiday', label: 'Libur' }, { value: 'relocated', label: 'Pindah Tempat' }]}
+                            />
                         </div>
 
                         {sessionForm.data.status === 'relocated' && (

@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
@@ -50,7 +51,7 @@ export default function Report({ students, coaches, sessionCount, ageGroups, fil
     return (
         <AppLayout title="Rekap Absensi" subtitle="Hanya sesi yang sudah diabsen dan tidak berstatus libur yang dihitung.">
             <Head title="Rekap Absensi" />
-            <form className="mb-5 grid grid-cols-2 items-end gap-3 text-sm font-medium md:grid-cols-4"
+            <form className="mb-5 grid grid-cols-1 min-[25rem]:grid-cols-2 items-end gap-3 text-sm font-medium md:grid-cols-4"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (monthly) {
@@ -74,13 +75,14 @@ export default function Report({ students, coaches, sessionCount, ageGroups, fil
                 </div>
                 {monthly ? (
                     <>
-                        <label>Bulan
-                            <select className="mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2 sm:min-h-10"
-                                value={month} onChange={(event) => setMonth(Number(event.target.value))}>
-                                {Array.from({ length: 12 }, (_, index) => (
-                                    <option key={index} value={index + 1}>{monthNameId(index + 1)}</option>
-                                ))}
-                            </select>
+                        <label className="min-w-0">Bulan
+                            <ResponsiveSelect
+                                label="Bulan"
+                                className="mt-1"
+                                value={month}
+                                onValueChange={(nextValue) => setMonth(Number(nextValue))}
+                                options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: monthNameId(i + 1) }))}
+                            />
                         </label>
                         <label>Tahun
                             <Input className="mt-1" type="number" inputMode="numeric" min={1000} max={9999} required
@@ -99,12 +101,14 @@ export default function Report({ students, coaches, sessionCount, ageGroups, fil
                         </label>
                     </>
                 )}
-                <label>Kelompok umur
-                    <select className="mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2 sm:min-h-10"
-                        value={form.data.age_group_id} onChange={(event) => form.setData('age_group_id', event.target.value)}>
-                        <option value="">Semua KU</option>
-                        {ageGroups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
+                <label className="min-w-0">Kelompok umur
+                    <ResponsiveSelect
+                        label="Kelompok umur"
+                        className="mt-1"
+                        value={form.data.age_group_id}
+                        onValueChange={(nextValue) => form.setData('age_group_id', nextValue)}
+                        options={[{ value: '', label: 'Semua KU' }, ...ageGroups.map((group) => ({ value: group.id, label: group.name }))]}
+                    />
                 </label>
                 <Button disabled={form.processing}>{form.processing ? 'Memuat…' : 'Terapkan'}</Button>
                 {Object.values(form.errors).map((message) => <p key={message} role="alert" className="col-span-full text-red-700">{message}</p>)}

@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Search } from 'lucide-react';
@@ -117,9 +118,9 @@ export default function SppIndex({ defaultMonthlyFee, students, ageGroups, filte
                                 e.preventDefault();
                                 applyFilter({});
                             }}
-                            className="grid gap-3 sm:grid-cols-5"
+                            className="grid gap-3 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_minmax(13rem,1fr)]"
                         >
-                            <div className="relative sm:col-span-2">
+                            <div className="relative min-w-0">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                                 <Input
                                     value={search}
@@ -129,40 +130,28 @@ export default function SppIndex({ defaultMonthlyFee, students, ageGroups, filte
                                     className="pl-9"
                                 />
                             </div>
-                            <select
+                            <ResponsiveSelect
+                                label="Kelompok umur"
                                 value={kuId}
-                                onChange={(e) => {
-                                    setKuId(e.target.value);
-                                    applyFilter({ ku: e.target.value });
+                                onValueChange={(nextValue) => {
+                                    setKuId(nextValue);
+                                    applyFilter({ ku: nextValue });
                                 }}
-                                aria-label="Filter KU"
-                                className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                            >
-                                <option value="">Semua KU</option>
-                                {ageGroups.map((ag) => (
-                                    <option key={ag.id} value={ag.id}>
-                                        {ag.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
+                                options={[{ value: '', label: 'Semua KU' }, ...ageGroups.map((group) => ({ value: group.id, label: group.name }))]}
+                            />
+                            <ResponsiveSelect
+                                label="Bulan tagihan"
                                 value={month}
-                                onChange={(e) => {
-                                    setMonth(e.target.value);
-                                    applyFilter({ month: e.target.value });
+                                onValueChange={(nextValue) => {
+                                    setMonth(nextValue);
+                                    applyFilter({ month: nextValue });
                                 }}
-                                aria-label="Bulan tagihan"
-                                className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                            >
-                                {Array.from({ length: 12 }, (_, idx) => idx + 1).map((m) => (
-                                    <option key={m} value={m}>
-                                        {monthNameId(m)}
-                                    </option>
-                                ))}
-                            </select>
-                            <div className="flex gap-2">
+                                options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: monthNameId(i + 1) }))}
+                            />
+                            <div className="flex min-w-0 gap-2">
                                 <Input
                                     type="number"
+                                    className="min-w-0"
                                     min={2020}
                                     max={2100}
                                     value={year}

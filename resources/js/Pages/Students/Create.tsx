@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useMemo, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/AppLayout';
@@ -178,23 +179,17 @@ export default function StudentsCreate({ ageGroups, defaultRegisteredAt }: Stude
                                     </span>
                                 )}
                             </div>
-                            <select
+                            <ResponsiveSelect
+                                label="Kelompok umur"
                                 id="age_group_id"
                                 value={data.age_group_id}
-                                onChange={(e) => {
+                                onValueChange={(nextValue) => {
                                     setManualOverride(true);
-                                    setData('age_group_id', e.target.value);
+                                    setData('age_group_id', nextValue);
                                 }}
                                 required
-                                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary sm:min-h-[40px]"
-                            >
-                                <option value="">Pilih kelompok umur...</option>
-                                {ageGroups.map((ag) => (
-                                    <option key={ag.id} value={ag.id}>
-                                        {ag.name} ({ag.min_age} - {ag.max_age} tahun)
-                                    </option>
-                                ))}
-                            </select>
+                                options={[{ value: '', label: 'Pilih kelompok umur...' }, ...ageGroups.map((group) => ({ value: group.id, label: `${group.name} (${group.min_age} - ${group.max_age} tahun)` }))]}
+                            />
                             {errors.age_group_id && <p className="text-xs font-medium text-red-700">{errors.age_group_id}</p>}
                         </div>
 

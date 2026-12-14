@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -294,18 +295,14 @@ export default function SppShow({
                                 <div className="flex flex-wrap items-end gap-3">
                                     <div className="space-y-1">
                                         <Label htmlFor="pick-month">Bulan</Label>
-                                        <select
+                                        <ResponsiveSelect
+                                            label="Bulan tagihan"
+                                            className="w-40"
                                             id="pick-month"
                                             value={pickMonth}
-                                            onChange={(e) => setPickMonth(Number(e.target.value))}
-                                            className="min-h-[40px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                                        >
-                                            {Array.from({ length: 12 }, (_, idx) => idx + 1).map((m) => (
-                                                <option key={m} value={m}>
-                                                    {monthNameId(m)}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            onValueChange={(nextValue) => setPickMonth(Number(nextValue))}
+                                            options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: monthNameId(i + 1) }))}
+                                        />
                                     </div>
                                     <div className="w-28 space-y-1">
                                         <Label htmlFor="pick-year">Tahun</Label>
@@ -489,18 +486,13 @@ export default function SppShow({
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <Label htmlFor="bill-month">Bulan</Label>
-                                <select
+                                <ResponsiveSelect
+                                    label="Bulan tagihan"
                                     id="bill-month"
                                     value={billForm.data.month}
-                                    onChange={(e) => billForm.setData('month', e.target.value)}
-                                    className="min-h-[40px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-                                >
-                                    {Array.from({ length: 12 }, (_, idx) => idx + 1).map((m) => (
-                                        <option key={m} value={m}>
-                                            {monthNameId(m)}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onValueChange={(nextValue) => billForm.setData('month', nextValue)}
+                                    options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: monthNameId(i + 1) }))}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="bill-year">Tahun</Label>

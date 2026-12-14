@@ -1,3 +1,4 @@
+import { ResponsiveSelect } from '@/components/ui/responsive-select';
 import React, { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
@@ -85,23 +86,16 @@ export default function StudentsIndex({ students, ageGroups, filters }: Students
                                     className="pl-9"
                                 />
                             </div>
-                            <select
+                            <ResponsiveSelect
+                                label="Kelompok umur"
+                                className="sm:w-48"
                                 value={kuId}
-                                onChange={(e) => {
-                                    const val = e.target.value;
-                                    setKuId(val);
-                                    applyFilter(search, val);
+                                onValueChange={(nextValue) => {
+                                    setKuId(nextValue);
+                                    applyFilter(search, nextValue);
                                 }}
-                                aria-label="Filter kelompok umur"
-                                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-primary sm:min-h-[40px] sm:w-48"
-                            >
-                                <option value="">Semua KU</option>
-                                {ageGroups.map((ag) => (
-                                    <option key={ag.id} value={ag.id}>
-                                        {ag.name}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[{ value: '', label: 'Semua KU' }, ...ageGroups.map((group) => ({ value: group.id, label: group.name }))]}
+                            />
                             <Button type="submit" variant="outline">
                                 Cari
                             </Button>
